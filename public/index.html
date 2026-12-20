@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="INSPECTRA AI">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -265,9 +266,52 @@ body {
     line-height: 1.6;
 }
 
+/* MOBILE NAVIGATION */
+
 .mobile-bottom-nav {
     display: none;
 }
+
+.mobile-more-container {
+    position: relative;
+    min-width: 0;
+}
+
+.mobile-more-menu {
+    position: absolute;
+    bottom: 70px;
+    right: 0;
+    width: 155px;
+    padding: 8px;
+    background: #111d32;
+    border: 1px solid rgba(0,229,255,.35);
+    border-radius: 13px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.4);
+    z-index: 100000;
+}
+
+.mobile-more-menu[hidden] {
+    display: none;
+}
+
+.mobile-more-menu button {
+    display: block;
+    width: 100%;
+    padding: 13px 10px;
+    color: #edf5ff;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mobile-more-menu button:hover {
+    background: rgba(0,229,255,.12);
+}
+
+/* RESPONSIVE DESIGN */
 
 @media(max-width:1000px) {
     .dashboard-stat-grid {
@@ -276,6 +320,7 @@ body {
 }
 
 @media(max-width:768px) {
+
     .dashboard-lower-grid {
         grid-template-columns: 1fr;
     }
@@ -303,7 +348,7 @@ body {
         bottom: max(10px,env(safe-area-inset-bottom)) !important;
         z-index: 99999 !important;
         display: grid !important;
-        grid-template-columns: repeat(4,minmax(0,1fr));
+        grid-template-columns: repeat(5,minmax(0,1fr));
         gap: 4px;
         padding: 8px 5px;
         background: rgba(12,20,38,.97);
@@ -344,6 +389,13 @@ body {
         padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
     }
 }
+
+@media(min-width:769px) {
+    .mobile-more-container,
+    .mobile-bottom-nav {
+        display: none !important;
+    }
+}
 </style>
 </head>
 
@@ -352,6 +404,7 @@ body {
 <div class="app-layout">
 
 <aside class="sidebar">
+
     <div class="logo">
         <h2>INSPECTRA <span>AI</span></h2>
         <p>QUALITY INTELLIGENCE</p>
@@ -371,6 +424,7 @@ body {
         <p>INSPECTRA AI v1.0</p>
         <span>AI QUALITY SYSTEM</span>
     </div>
+
 </aside>
 
 <main class="main-content">
@@ -388,11 +442,14 @@ body {
 </header>
 
 <!-- DASHBOARD -->
+
 <section id="dashboard" class="page-section app-page-visible">
 
     <div class="dashboard-welcome">
         <div class="welcome-tag">✦ INTELLIGENT QUALITY MONITORING</div>
+
         <h1>Welcome to INSPECTRA AI</h1>
+
         <p>
             Your intelligent product quality inspection platform.
             Detect visible defects, analyse product conditions,
@@ -401,7 +458,6 @@ body {
         </p>
     </div>
 
-    <!-- DASHBOARD STATISTICS -->
     <div class="dashboard-stat-grid">
 
         <div class="dashboard-stat">
@@ -434,7 +490,6 @@ body {
 
     </div>
 
-    <!-- RECENT ACTIVITY AND QUICK ACTIONS -->
     <div class="dashboard-lower-grid">
 
         <div class="dashboard-panel">
@@ -447,8 +502,7 @@ body {
                 </div>
             </div>
 
-            <button onclick="navigateToPage('history')"
-                style="margin-top:18px;">
+            <button onclick="navigateToPage('history')" style="margin-top:18px;">
                 View All History →
             </button>
         </div>
@@ -459,8 +513,7 @@ body {
 
             <div class="quick-action-list">
 
-                <button class="quick-action"
-                    onclick="navigateToPage('inspection')">
+                <button class="quick-action" onclick="navigateToPage('inspection')">
                     <span class="quick-action-icon">◎</span>
                     <span>
                         <strong>Start AI Inspection</strong>
@@ -468,8 +521,7 @@ body {
                     </span>
                 </button>
 
-                <button class="quick-action"
-                    onclick="navigateToPage('comparison')">
+                <button class="quick-action" onclick="navigateToPage('comparison')">
                     <span class="quick-action-icon">⇄</span>
                     <span>
                         <strong>Compare Products</strong>
@@ -477,8 +529,7 @@ body {
                     </span>
                 </button>
 
-                <button class="quick-action"
-                    onclick="navigateToPage('analytics')">
+                <button class="quick-action" onclick="navigateToPage('analytics')">
                     <span class="quick-action-icon">▥</span>
                     <span>
                         <strong>View Analytics</strong>
@@ -486,8 +537,7 @@ body {
                     </span>
                 </button>
 
-                <button class="quick-action"
-                    onclick="navigateToPage('history')">
+                <button class="quick-action" onclick="navigateToPage('history')">
                     <span class="quick-action-icon">▤</span>
                     <span>
                         <strong>Inspection History</strong>
@@ -500,7 +550,6 @@ body {
 
     </div>
 
-    <!-- PLATFORM FEATURES -->
     <div class="dashboard-feature-grid">
 
         <div class="dashboard-feature">
@@ -526,6 +575,7 @@ body {
 </section>
 
 <!-- AI INSPECTION -->
+
 <section id="inspection" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -543,6 +593,7 @@ body {
                 <div id="previewPlaceholder">
                     <p>Select a product image to begin.</p>
                 </div>
+
                 <img id="preview" alt="Product preview"
                     style="display:none;max-width:100%;">
             </div>
@@ -605,6 +656,7 @@ body {
 </section>
 
 <!-- COMPARISON -->
+
 <section id="comparison" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -617,9 +669,11 @@ body {
         <div class="comparison-upload">
             <h2>Before Image</h2>
             <input type="file" id="beforeImageInput" accept="image/*">
+
             <div id="beforePlaceholder">
                 <p>Select the original product image.</p>
             </div>
+
             <img id="beforeImagePreview" alt="Before product"
                 style="display:none;max-width:100%;">
         </div>
@@ -627,9 +681,11 @@ body {
         <div class="comparison-upload">
             <h2>After Image</h2>
             <input type="file" id="afterImageInput" accept="image/*">
+
             <div id="afterPlaceholder">
                 <p>Select the updated product image.</p>
             </div>
+
             <img id="afterImagePreview" alt="After product"
                 style="display:none;max-width:100%;">
         </div>
@@ -647,6 +703,7 @@ body {
 </section>
 
 <!-- ANALYTICS -->
+
 <section id="analytics" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -710,6 +767,7 @@ body {
 </section>
 
 <!-- HISTORY -->
+
 <section id="history" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -736,6 +794,7 @@ body {
 </section>
 
 <!-- PROFILE -->
+
 <section id="profile" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -759,6 +818,7 @@ body {
 </section>
 
 <!-- SETTINGS -->
+
 <section id="settings" class="page-section app-page-hidden">
 
     <div class="section-heading">
@@ -794,7 +854,8 @@ body {
 </main>
 </div>
 
-<!-- MOBILE NAVIGATION -->
+<!-- MOBILE BOTTOM NAVIGATION -->
+
 <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
 
     <button type="button" class="mobile-nav-link active"
@@ -821,11 +882,39 @@ body {
         History
     </button>
 
+    <div class="mobile-more-container">
+
+        <button type="button" class="mobile-nav-link"
+            id="mobileMoreBtn" aria-expanded="false">
+            <span>•••</span>
+            More
+        </button>
+
+        <div id="mobileMoreMenu" class="mobile-more-menu" hidden>
+
+            <button type="button" data-page="profile">
+                👤 Profile
+            </button>
+
+            <button type="button" data-page="settings">
+                ⚙️ Settings
+            </button>
+
+            <button type="button" data-page="comparison">
+                ⇄ Before &amp; After
+            </button>
+
+        </div>
+
+    </div>
+
 </nav>
 
 <!-- PAGE NAVIGATION -->
+
 <script>
 function navigateToPage(pageId) {
+
     const selectedPage = document.getElementById(pageId);
 
     if (!selectedPage) {
@@ -863,23 +952,78 @@ function navigateToPage(pageId) {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    if (pageId === "analytics" &&
-        typeof updateAnalytics === "function") {
+    if (
+        pageId === "analytics" &&
+        typeof updateAnalytics === "function"
+    ) {
         updateAnalytics();
+    }
+
+    // Close More menu after page navigation
+    const moreMenu = document.getElementById("mobileMoreMenu");
+    const moreButton = document.getElementById("mobileMoreBtn");
+
+    if (moreMenu && moreButton) {
+        moreMenu.hidden = true;
+        moreButton.setAttribute("aria-expanded", "false");
     }
 }
 
+// Navigation buttons
 document.querySelectorAll("[data-page]").forEach(button => {
+
     button.addEventListener("click", function() {
         navigateToPage(this.dataset.page);
     });
+
 });
+
+// MOBILE MORE MENU
+const mobileMoreBtn = document.getElementById("mobileMoreBtn");
+const mobileMoreMenu = document.getElementById("mobileMoreMenu");
+
+if (mobileMoreBtn && mobileMoreMenu) {
+
+    mobileMoreBtn.addEventListener("click", function(event) {
+
+        event.stopPropagation();
+
+        const isOpening = mobileMoreMenu.hidden;
+
+        mobileMoreMenu.hidden = !isOpening;
+
+        mobileMoreBtn.setAttribute(
+            "aria-expanded",
+            String(isOpening)
+        );
+
+    });
+
+    document.addEventListener("click", function(event) {
+
+        if (
+            !mobileMoreMenu.contains(event.target) &&
+            !mobileMoreBtn.contains(event.target)
+        ) {
+            mobileMoreMenu.hidden = true;
+
+            mobileMoreBtn.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+        }
+
+    });
+
+}
 
 // CLEAR HISTORY
 const resetHistoryBtn = document.getElementById("resetHistoryBtn");
 
 if (resetHistoryBtn) {
+
     resetHistoryBtn.addEventListener("click", function() {
+
         if (!confirm("Are you sure you want to delete all inspection history?")) {
             return;
         }
@@ -889,25 +1033,42 @@ if (resetHistoryBtn) {
         const message = document.getElementById("settingsMessage");
 
         if (message) {
-            message.textContent = "Inspection history cleared. Reloading application...";
+            message.textContent =
+                "Inspection history cleared. Reloading application...";
         }
 
         window.location.reload();
+
     });
+
 }
 </script>
 
 <!-- MAIN APPLICATION JAVASCRIPT -->
+
 <script src="/script.js"></script>
+
+<!-- SERVICE WORKER -->
 
 <script>
 if ("serviceWorker" in navigator) {
+
     window.addEventListener("load", () => {
+
         navigator.serviceWorker.register("/service-worker.js")
-            .then(() => console.log("INSPECTRA AI PWA ready"))
-            .catch(error => console.error("PWA registration failed:", error));
+
+            .then(() => {
+                console.log("INSPECTRA AI PWA ready");
+            })
+
+            .catch(error => {
+                console.error("PWA registration failed:", error);
+            });
+
     });
+
 }
 </script>
+
 </body>
 </html>
