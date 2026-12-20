@@ -1,64 +1,88 @@
 
 // ==========================================
-// INSPECTRA AI - COMPLETE UPDATED FRONTEND
+// INSPECTRA AI - COMPLETE FRONTEND
+// PostgreSQL Accounts + AI Inspection
 // ==========================================
 
-// ==========================================
-// HTML ELEMENTS
-// ==========================================
+const $ = id => document.getElementById(id);
 
-const imageInput = document.getElementById("imageInput");
-const preview = document.getElementById("preview");
-const previewPlaceholder = document.getElementById("previewPlaceholder");
-const inspectBtn = document.getElementById("inspectBtn");
-const message = document.getElementById("message");
-const results = document.getElementById("results");
+const imageInput = $("imageInput");
+const preview = $("preview");
+const previewPlaceholder = $("previewPlaceholder");
+const inspectBtn = $("inspectBtn");
+const message = $("message");
+const results = $("results");
 
-const defectVisualSection = document.getElementById("defectVisualSection");
-const defectImage = document.getElementById("defectImage");
-const defectOverlay = document.getElementById("defectOverlay");
-const defectList = document.getElementById("defectList");
+const defectVisualSection = $("defectVisualSection");
+const defectImage = $("defectImage");
+const defectOverlay = $("defectOverlay");
+const defectList = $("defectList");
 
-const downloadReportBtn = document.getElementById("downloadReportBtn");
-const generateInsightsBtn = document.getElementById("generateInsightsBtn");
-const insightsResults = document.getElementById("insightsResults");
+const downloadReportBtn = $("downloadReportBtn");
+const generateInsightsBtn = $("generateInsightsBtn");
+const insightsResults = $("insightsResults");
 
-const finalCondition = document.getElementById("finalCondition");
-const finalSeverity = document.getElementById("finalSeverity");
-const reviewNotes = document.getElementById("reviewNotes");
-const saveReviewBtn = document.getElementById("saveReviewBtn");
-const reviewMessage = document.getElementById("reviewMessage");
+const finalCondition = $("finalCondition");
+const finalSeverity = $("finalSeverity");
+const reviewNotes = $("reviewNotes");
+const saveReviewBtn = $("saveReviewBtn");
+const reviewMessage = $("reviewMessage");
 
-const historyList = document.getElementById("historyList");
-const historySearch = document.getElementById("historySearch");
-const historyFilter = document.getElementById("historyFilter");
+const historyList = $("historyList");
+const historySearch = $("historySearch");
+const historyFilter = $("historyFilter");
 
-// ==========================================
-// APPLICATION STATE
-// ==========================================
+const DAILY_INSPECTION_LIMIT = 10;
 
 let selectedImage = null;
 let previewURL = null;
 let latestRecord = null;
 let latestInspection = null;
 let inspectionHistory = [];
+let currentUser = null;
 
-try {
-    inspectionHistory = JSON.parse(
-        localStorage.getItem("inspectraHistory") || "[]"
-    );
+let beforeImageFile = null;
+let afterImageFile = null;
+let beforePreviewURL = null;
+let afterPreviewURL = null;
 
-    if (!Array.isArray(inspectionHistory)) {
-        inspectionHistory = [];
+let inspectionUsageDisplay = null;
+
+// ==========================================
+// API HELPER
+// ==========================================
+
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+            ...(options.headers || {})
+        }
+    });
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch {
+        data = {};
     }
-} catch (error) {
-    console.error("History loading error:", error);
-    inspectionHistory = [];
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.message || `Request failed (${response.status}).`);
+    }
+
+    return data;
 }
 
-// ==========================================
-// HELPER FUNCTIONS
-// ==========================================
+function jsonOptions(method, body) {
+    return {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    };
+}
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -70,165 +94,577 @@ function escapeHTML(value) {
     })[char]);
 }
 
-function saveHistory() {
-    localStorage.setItem(
-        "inspectraHistory",
-        JSON.stringify(inspectionHistory)
-    );
-}
-
-function getDefectCategory(inspection) {
-    return inspection.defectCategory ||
-        inspection.defect_category ||
-        "General";
+function showMessage(text, color = "") {
+    if (!message) return;
+    message.textContent = text;
+    if (color) message.style.color = color;
 }
 
 function getDefects(inspection) {
-    return Array.isArray(inspection.defects)
+    return Array.isArray(inspection?.defects)
         ? inspection.defects
         : [];
 }
 
-function getImageFilename(imageUrl) {
-    if (!imageUrl) return null;
-
-    try {
-        const url = new URL(imageUrl, window.location.origin);
-        return decodeURIComponent(url.pathname.split("/").pop());
-    } catch {
-        return null;
-    }
+function getDefectCategory(inspection) {
+    return inspection?.defectCategory ||
+        inspection?.defect_category ||
+        "General";
 }
 
-function showMessage(text, color = "") {
-    if (!message) return;
-
-    message.textContent = text;
-
-    if (color) {
-        message.style.color = color;
-    }
+function imageURL(url) {
+    if (!url) return "";
+    return new URL(url, window.location.origin).href;
 }
 
 // ==========================================
-// AI DEFECT VISUALISATION
+// THEME
 // ==========================================
 
-function clearDefectVisual() {
-    if (defectOverlay) {
-        defectOverlay.replaceChildren();
+function applyTheme(theme) {
+    const dark = theme !== "light";
+
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.body.classList.toggle("light-mode", !dark);
+
+    let style = $("inspectraThemeStyle");
+
+    if (!style) {
+        style = document.createElement("style");
+        style.id = "inspectraThemeStyle";
+        document.head.appendChild(style);
     }
 
-    if (defectList) {
-        defectList.textContent = "";
-    }
+    style.textContent = `
+        body.light-mode {
+            background: #f3f6fb !important;
+            color: #172033 !important;
+        }
+        body.light-mode .sidebar,
+        body.light-mode .settings-card,
+        body.light-mode .profile-card,
+        body.light-mode .stat-card,
+        body.light-mode .dashboard-card,
+        body.light-mode .history-item,
+        body.light-mode .chart-card,
+        body.light-mode .inspection-card,
+        body.light-mode .content-card {
+            background: #ffffff !important;
+            color: #172033 !important;
+        }
+        body.light-mode input,
+        body.light-mode select,
+        body.light-mode textarea {
+            background: #ffffff !important;
+            color: #172033 !important;
+            border-color: #ccd5e2 !important;
+        }
+        body.light-mode .page-section {
+            color: #172033;
+        }
+    `;
 
-    if (defectVisualSection) {
-        defectVisualSection.style.display = "none";
+    localStorage.setItem("inspectraTheme", dark ? "dark" : "light");
+
+    const themeButton = $("themeToggle");
+    if (themeButton) {
+        themeButton.textContent = dark ? "Switch to Light Mode" : "Switch to Dark Mode";
     }
 }
 
-function renderDefectVisual(inspection, imageUrl) {
-    if (
-        !defectVisualSection ||
-        !defectImage ||
-        !defectOverlay ||
-        !defectList
-    ) {
-        console.warn("Defect visualisation elements not found.");
-        return;
-    }
+applyTheme(localStorage.getItem("inspectraTheme") || "dark");
 
-    clearDefectVisual();
+// ==========================================
+// LOGIN / SIGNUP SCREEN
+// ==========================================
 
-    if (!imageUrl) return;
+function createAuthScreen() {
+    if ($("inspectraAuthScreen")) return;
 
-    defectImage.src = imageUrl;
-    defectVisualSection.style.display = "block";
+    const overlay = document.createElement("div");
+    overlay.id = "inspectraAuthScreen";
 
-    const locations = Array.isArray(inspection.defectLocations)
-        ? inspection.defectLocations
-        : [];
+    overlay.innerHTML = `
+        <style>
+            #inspectraAuthScreen {
+                position:fixed; inset:0; z-index:99999;
+                display:flex; align-items:center; justify-content:center;
+                padding:20px; background:#07111f;
+                font-family:Arial,sans-serif; color:#f5f8ff;
+                overflow-y:auto;
+            }
+            #inspectraAuthScreen .auth-card {
+                width:100%; max-width:430px; padding:30px;
+                border:1px solid rgba(32,201,151,.3);
+                border-radius:18px; background:#101e30;
+                box-shadow:0 20px 70px rgba(0,0,0,.4);
+            }
+            #inspectraAuthScreen h1 {
+                text-align:center; color:#20c997;
+                margin:0 0 8px;
+            }
+            #inspectraAuthScreen p {
+                text-align:center; color:#b8c5d6;
+                margin-bottom:22px;
+            }
+            #inspectraAuthScreen input {
+                width:100%; box-sizing:border-box;
+                padding:13px; margin:7px 0 13px;
+                border:1px solid #40536a; border-radius:8px;
+                background:#07111f; color:white;
+            }
+            #inspectraAuthScreen label {
+                font-size:13px; color:#d7e0ed;
+            }
+            #inspectraAuthScreen button {
+                width:100%; padding:13px; margin-top:10px;
+                border:0; border-radius:8px;
+                background:#20c997; color:#061522;
+                font-weight:bold; cursor:pointer;
+            }
+            #inspectraAuthScreen .auth-switch {
+                background:transparent; color:#20c997;
+                border:1px solid #20c997;
+            }
+            #inspectraAuthScreen .auth-error {
+                color:#ff7777; text-align:center;
+                font-size:13px; min-height:20px;
+            }
+        </style>
 
-    if (locations.length === 0) {
-        defectList.textContent =
-            "No confidently located defects were identified. " +
-            "Please manually review the inspection findings.";
-        return;
-    }
+        <div class="auth-card">
+            <h1>INSPECTRA AI</h1>
+            <p>AI Quality Intelligence Platform</p>
 
-    const svgNamespace = "http://www.w3.org/2000/svg";
+            <div id="authFormArea"></div>
+            <div class="auth-error" id="authError"></div>
+        </div>
+    `;
 
-    locations.forEach((item, index) => {
-        if (
-            !item ||
-            !Array.isArray(item.box_2d) ||
-            item.box_2d.length !== 4
-        ) {
-            return;
-        }
+    document.body.appendChild(overlay);
+    showAuthForm("login");
+}
 
-        const [ymin, xmin, ymax, xmax] =
-            item.box_2d.map(Number);
+function showAuthForm(mode) {
+    const area = $("authFormArea");
+    if (!area) return;
 
-        if (
-            ![ymin, xmin, ymax, xmax].every(Number.isFinite) ||
-            ymin < 0 || xmin < 0 ||
-            ymax > 1000 || xmax > 1000 ||
-            ymax <= ymin || xmax <= xmin
-        ) {
-            return;
-        }
+    const signup = mode === "signup";
 
-        const label = String(item.label || `Defect ${index + 1}`);
+    area.innerHTML = `
+        <h2 style="text-align:center">
+            ${signup ? "Create Your Account" : "Welcome Back"}
+        </h2>
 
-        const rectangle = document.createElementNS(
-            svgNamespace,
-            "rect"
-        );
+        ${signup ? `
+            <label>Full Name</label>
+            <input id="authName" maxlength="100" placeholder="Your name" required>
+        ` : ""}
 
-        rectangle.setAttribute("x", xmin);
-        rectangle.setAttribute("y", ymin);
-        rectangle.setAttribute("width", xmax - xmin);
-        rectangle.setAttribute("height", ymax - ymin);
-        rectangle.setAttribute("class", "defect-box");
+        <label>Email Address</label>
+        <input id="authEmail" type="email" maxlength="255"
+            placeholder="you@example.com" required>
 
-        defectOverlay.appendChild(rectangle);
+        <label>Password</label>
+        <input id="authPassword" type="password"
+            placeholder="At least 8 characters" required>
 
-        const text = document.createElementNS(
-            svgNamespace,
-            "text"
-        );
+        <button id="authSubmit">
+            ${signup ? "Create Account" : "Login"}
+        </button>
 
-        text.setAttribute("x", xmin);
-        text.setAttribute("y", Math.max(18, ymin - 8));
-        text.setAttribute("class", "defect-label");
-        text.textContent = `${index + 1}. ${label}`;
+        <button class="auth-switch" id="authSwitch">
+            ${signup ? "Already have an account? Login" : "Create a new account"}
+        </button>
+    `;
 
-        defectOverlay.appendChild(text);
+    $("authError").textContent = "";
 
-        const listItem = document.createElement("div");
-        listItem.className = "defect-item";
-
-        const title = document.createElement("strong");
-        title.textContent = `${index + 1}. ${label}`;
-
-        const confidence = document.createElement("p");
-        confidence.textContent =
-            "AI confidence: " +
-            (item.confidence || "Not provided");
-
-        listItem.appendChild(title);
-        listItem.appendChild(confidence);
-
-        defectList.appendChild(listItem);
+    $("authSwitch").addEventListener("click", () => {
+        showAuthForm(signup ? "login" : "signup");
     });
 
-    if (!defectList.children.length) {
-        defectList.textContent =
-            "No valid defect locations were returned by the AI. " +
-            "Please review the inspection manually.";
+    $("authSubmit").addEventListener("click", async () => {
+        const name = $("authName")?.value.trim() || "";
+        const email = $("authEmail").value.trim();
+        const password = $("authPassword").value;
+
+        if (!email || !password || (signup && name.length < 2)) {
+            $("authError").textContent = "Please complete all required fields.";
+            return;
+        }
+
+        const button = $("authSubmit");
+        button.disabled = true;
+        button.textContent = "Please wait...";
+
+        try {
+            const data = await api(
+                signup ? "/api/auth/signup" : "/api/auth/login",
+                jsonOptions("POST", { name, email, password })
+            );
+
+            currentUser = data.user;
+            await enterApplication();
+
+        } catch (error) {
+            $("authError").textContent = error.message;
+            button.disabled = false;
+            button.textContent = signup ? "Create Account" : "Login";
+        }
+    });
+}
+
+function showAuthScreen() {
+    createAuthScreen();
+    $("inspectraAuthScreen").style.display = "flex";
+}
+
+function hideAuthScreen() {
+    const screen = $("inspectraAuthScreen");
+    if (screen) screen.style.display = "none";
+}
+
+// ==========================================
+// PROFILE AND SETTINGS UI
+// ==========================================
+
+function renderProfile() {
+    const page = $("profile");
+    if (!page || !currentUser) return;
+
+    page.innerHTML = `
+        <div class="section-heading">
+            <h1>My Profile</h1>
+            <p>Manage your personal INSPECTRA AI account.</p>
+        </div>
+
+        <div class="profile-card" style="padding:22px">
+            <div class="profile-avatar"
+                style="width:75px;height:75px;border-radius:50%;
+                display:grid;place-items:center;background:#20c997;
+                color:#07111f;font-size:28px;font-weight:bold">
+                ${escapeHTML((currentUser.name || "U").charAt(0).toUpperCase())}
+            </div>
+
+            <h2>${escapeHTML(currentUser.name)}</h2>
+            <p>${escapeHTML(currentUser.email)}</p>
+
+            <hr>
+
+            <label>Full Name</label>
+            <input id="profileName" value="${escapeHTML(currentUser.name)}">
+
+            <label>Organization / Company</label>
+            <input id="profileOrganization"
+                value="${escapeHTML(currentUser.organization || "")}">
+
+            <label>Job Role</label>
+            <select id="profileRole">
+                ${["Student","Inspector","Manager","Engineer","Administrator","Other"]
+                    .map(role => `<option ${currentUser.job_role === role ? "selected" : ""}>${role}</option>`)
+                    .join("")}
+            </select>
+
+            <button id="saveProfileBtn">Save Profile</button>
+            <p id="profileMessage"></p>
+        </div>
+
+        <div class="settings-card" style="padding:22px;margin-top:20px">
+            <h3>Change Password</h3>
+
+            <label>Current Password</label>
+            <input id="currentPassword" type="password">
+
+            <label>New Password</label>
+            <input id="newPassword" type="password">
+
+            <button id="changePasswordBtn">Change Password</button>
+            <p id="passwordMessage"></p>
+        </div>
+
+        <div class="settings-card" style="padding:22px;margin-top:20px">
+            <h3>Account Security</h3>
+            <p>Your account uses a password-protected session.</p>
+            <button id="logoutBtn">Log Out</button>
+        </div>
+
+        <div class="settings-card" style="padding:22px;margin-top:20px">
+            <h3>Delete Account</h3>
+            <p>This permanently deletes your account and its inspection records.</p>
+            <label>Confirm your password</label>
+            <input id="deleteAccountPassword" type="password">
+            <button id="deleteAccountBtn" style="background:#e05252;color:white">
+                Permanently Delete Account
+            </button>
+            <p id="deleteAccountMessage"></p>
+        </div>
+    `;
+
+    $("saveProfileBtn").addEventListener("click", saveProfile);
+    $("changePasswordBtn").addEventListener("click", changePassword);
+    $("logoutBtn").addEventListener("click", logout);
+    $("deleteAccountBtn").addEventListener("click", deleteAccount);
+}
+
+function renderSettings() {
+    const page = $("settings");
+    if (!page) return;
+
+    page.innerHTML = `
+        <div class="section-heading">
+            <h1>Application Settings</h1>
+            <p>Manage your preferences and privacy.</p>
+        </div>
+
+        <div class="settings-card" style="padding:22px">
+            <h3>Appearance</h3>
+            <p>Choose your preferred application theme.</p>
+            <button id="themeToggle">Switch Theme</button>
+
+            <hr>
+
+            <h3>Privacy</h3>
+            <p>
+                Your inspection history is associated with your account.
+                Other logged-in users cannot access your records through
+                the application's account-specific history routes.
+            </p>
+            <p>
+                Your account information and inspection records are stored
+                on the application's server and PostgreSQL database.
+            </p>
+
+            <hr>
+
+            <h3>Inspection History</h3>
+            <p>Delete all inspection records belonging to your account.</p>
+            <button id="clearHistoryBtn" style="background:#d9534f;color:white">
+                Clear My Inspection History
+            </button>
+            <p id="settingsMessage"></p>
+
+            <hr>
+
+            <h3>AI Inspection Disclaimer</h3>
+            <p>
+                AI results are preliminary visual assessments.
+                Human verification is recommended before final quality
+                or safety decisions.
+            </p>
+        </div>
+    `;
+
+    $("themeToggle").addEventListener("click", () => {
+        const current = localStorage.getItem("inspectraTheme") || "dark";
+        applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    $("clearHistoryBtn").addEventListener("click", clearAllHistory);
+}
+
+async function saveProfile() {
+    const messageElement = $("profileMessage");
+
+    try {
+        const data = await api("/api/profile", jsonOptions("PATCH", {
+            name: $("profileName").value.trim(),
+            organization: $("profileOrganization").value.trim(),
+            job_role: $("profileRole").value
+        }));
+
+        currentUser = data.user;
+        messageElement.textContent = "Profile updated successfully.";
+        renderProfile();
+
+    } catch (error) {
+        messageElement.textContent = error.message;
     }
+}
+
+async function changePassword() {
+    const messageElement = $("passwordMessage");
+
+    try {
+        await api("/api/profile/change-password", jsonOptions("POST", {
+            currentPassword: $("currentPassword").value,
+            newPassword: $("newPassword").value
+        }));
+
+        alert("Password changed. Please log in again.");
+        await logout();
+
+    } catch (error) {
+        messageElement.textContent = error.message;
+    }
+}
+
+async function logout() {
+    try {
+        await api("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+        console.warn("Logout request:", error.message);
+    }
+
+    currentUser = null;
+    inspectionHistory = [];
+    latestRecord = null;
+    latestInspection = null;
+
+    showAuthScreen();
+    showAuthForm("login");
+}
+
+async function deleteAccount() {
+    const password = $("deleteAccountPassword").value;
+
+    if (!password) {
+        $("deleteAccountMessage").textContent = "Enter your password.";
+        return;
+    }
+
+    if (!confirm("Permanently delete your account and all inspection records? This cannot be undone.")) {
+        return;
+    }
+
+    try {
+        await api("/api/profile/account", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password })
+        });
+
+        currentUser = null;
+        inspectionHistory = [];
+        alert("Your account has been deleted.");
+        showAuthScreen();
+        showAuthForm("signup");
+
+    } catch (error) {
+        $("deleteAccountMessage").textContent = error.message;
+    }
+}
+
+async function clearAllHistory() {
+    if (!confirm("Delete all inspection records from your account?")) return;
+
+    try {
+        await api("/api/history", { method: "DELETE" });
+
+        inspectionHistory = [];
+        latestRecord = null;
+        latestInspection = null;
+
+        renderHistory();
+        updateDashboard();
+        updateAnalytics();
+
+        $("settingsMessage").textContent = "Your inspection history has been cleared.";
+
+    } catch (error) {
+        $("settingsMessage").textContent = error.message;
+    }
+}
+
+// ==========================================
+// LOAD ACCOUNT AND HISTORY
+// ==========================================
+
+function normalizeHistoryRecord(item) {
+    return {
+        ...item,
+        defect_category: item.defectCategory || item.defect_category || "General",
+        defects_found: Array.isArray(item.defects) && item.defects.length > 0,
+        image_url: item.image_url || item.imageUrl || "",
+        reviewNotes: item.reviewNotes || item.review_notes || "",
+        createdAt: item.createdAt || item.date,
+        inspection: item.inspection || item
+    };
+}
+
+async function loadHistory() {
+    const data = await api("/api/history");
+    inspectionHistory = (data.history || []).map(normalizeHistoryRecord);
+}
+
+async function enterApplication() {
+    hideAuthScreen();
+
+    try {
+        await loadHistory();
+    } catch (error) {
+        console.error("History loading error:", error);
+        showAuthScreen();
+        $("authError").textContent = error.message;
+        return;
+    }
+
+    renderProfile();
+    renderSettings();
+    renderHistory();
+    updateDashboard();
+    updateAnalytics();
+
+    console.log("INSPECTRA AI account connected.");
+}
+
+async function initializeAuth() {
+    createAuthScreen();
+
+    try {
+        const data = await api("/api/auth/me");
+        currentUser = data.user;
+        await enterApplication();
+    } catch {
+        showAuthScreen();
+        showAuthForm("login");
+    }
+}
+
+// ==========================================
+// DAILY AI USAGE DISPLAY
+// ==========================================
+
+function createInspectionUsageDisplay() {
+    if (inspectionUsageDisplay) return;
+
+    inspectionUsageDisplay = document.createElement("div");
+    inspectionUsageDisplay.id = "inspectionUsageDisplay";
+
+    inspectionUsageDisplay.style.cssText = `
+        margin:15px 0;padding:16px;
+        border:1px solid rgba(32,201,151,.35);
+        border-radius:12px;background:rgba(32,201,151,.06);
+        width:100%;box-sizing:border-box;
+    `;
+
+    inspectionUsageDisplay.innerHTML = `
+        <strong>AI Inspection Usage</strong>
+        <p><strong id="usageRemaining">--</strong> / 10 remaining today</p>
+        <div style="height:8px;background:#5554;border-radius:20px;overflow:hidden">
+            <div id="usageProgress" style="height:100%;width:100%;background:#20c997"></div>
+        </div>
+        <p id="usageDescription">Complete an inspection to view your remaining allowance.</p>
+    `;
+
+    if (inspectBtn?.parentElement) {
+        inspectBtn.insertAdjacentElement("afterend", inspectionUsageDisplay);
+    }
+}
+
+function updateInspectionUsage(usage) {
+    createInspectionUsageDisplay();
+
+    const remaining = Math.max(0, Math.min(10, Number(usage.remaining)));
+
+    if (!Number.isFinite(remaining)) return;
+
+    $("usageRemaining").textContent = remaining;
+    $("usageProgress").style.width = (remaining * 10) + "%";
+    $("usageProgress").style.background = remaining === 0 ? "#ff6464" : "#20c997";
+    $("usageDescription").textContent = remaining === 0
+        ? "Daily inspection limit reached. Try again after midnight UTC."
+        : `${remaining} AI inspections remaining today.`;
 }
 
 // ==========================================
@@ -237,8 +673,7 @@ function renderDefectVisual(inspection, imageUrl) {
 
 if (imageInput) {
     imageInput.addEventListener("change", function () {
-        const file = this.files && this.files[0];
-
+        const file = this.files?.[0];
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
@@ -254,12 +689,7 @@ if (imageInput) {
 
         selectedImage = file;
 
-        clearDefectVisual();
-
-        if (previewURL) {
-            URL.revokeObjectURL(previewURL);
-        }
-
+        if (previewURL) URL.revokeObjectURL(previewURL);
         previewURL = URL.createObjectURL(file);
 
         if (preview) {
@@ -267,278 +697,120 @@ if (imageInput) {
             preview.style.display = "block";
         }
 
-        if (previewPlaceholder) {
-            previewPlaceholder.style.display = "none";
-        }
+        if (previewPlaceholder) previewPlaceholder.style.display = "none";
 
+        if (inspectBtn) inspectBtn.disabled = false;
+
+        clearDefectVisual();
         showMessage("Image selected successfully!", "#20c997");
-
-        if (inspectBtn) {
-            inspectBtn.disabled = false;
-        }
     });
 }
 
 // ==========================================
-// UPDATED DASHBOARD STATISTICS
+// DEFECT VISUALISATION
 // ==========================================
 
-function updateDashboard() {
-    const totalElement = document.getElementById("total");
-    const defectsElement = document.getElementById("defects");
-
-    const passedElement = document.getElementById("dashboardPassed");
-    const failedElement = document.getElementById("dashboardFailed");
-    const pendingElement = document.getElementById("dashboardPending");
-
-    const recentActivity = document.getElementById(
-        "dashboardRecentActivity"
-    );
-
-    const total = inspectionHistory.length;
-
-    const passed = inspectionHistory.filter(item =>
-        String(item.condition || "").toLowerCase() === "pass"
-    ).length;
-
-    const failed = inspectionHistory.filter(item =>
-        String(item.condition || "").toLowerCase() === "fail"
-    ).length;
-
-    const pending = inspectionHistory.filter(item =>
-        item.reviewed !== true
-    ).length;
-
-    const defectCount = inspectionHistory.filter(item =>
-        item.defects_found === true ||
-        (Array.isArray(item.defects) && item.defects.length > 0)
-    ).length;
-
-    if (totalElement) {
-        totalElement.textContent = total;
-    }
-
-    if (defectsElement) {
-        defectsElement.textContent = defectCount;
-    }
-
-    if (passedElement) {
-        passedElement.textContent = passed;
-    }
-
-    if (failedElement) {
-        failedElement.textContent = failed;
-    }
-
-    if (pendingElement) {
-        pendingElement.textContent = pending;
-    }
-
-    // RECENT INSPECTION ACTIVITY
-
-    if (recentActivity) {
-        const recentRecords = inspectionHistory.slice(0, 5);
-
-        if (recentRecords.length === 0) {
-            recentActivity.innerHTML = `
-                <div class="empty-activity">
-                    No inspections yet.
-                    Start your first AI inspection!
-                </div>
-            `;
-        } else {
-            recentActivity.innerHTML = recentRecords.map(item => {
-                const condition = String(item.condition || "Review");
-
-                const statusClass =
-                    condition.toLowerCase() === "pass"
-                        ? "status-pass"
-                        : condition.toLowerCase() === "fail"
-                            ? "status-fail"
-                            : "status-review";
-
-                return `
-                    <div class="activity-item">
-                        <div>
-                            <strong>
-                                ${escapeHTML(item.product || "Unknown Product")}
-                            </strong>
-
-                            <small>
-                                ${escapeHTML(item.date || "Date unavailable")}
-                            </small>
-                        </div>
-
-                        <span class="activity-status ${statusClass}">
-                            ${escapeHTML(condition)}
-                        </span>
-                    </div>
-                `;
-            }).join("");
-        }
-    }
+function clearDefectVisual() {
+    defectOverlay?.replaceChildren();
+    if (defectList) defectList.textContent = "";
+    if (defectVisualSection) defectVisualSection.style.display = "none";
 }
 
-// ==========================================
-// ADVANCED AI ANALYTICS
-// ==========================================
+function renderDefectVisual(inspection, url) {
+    if (!defectVisualSection || !defectImage || !defectOverlay || !defectList) return;
 
-function updateAnalytics() {
-    const total = inspectionHistory.length;
+    clearDefectVisual();
+    if (!url) return;
 
-    const countCondition = condition =>
-        inspectionHistory.filter(item =>
-            String(item.condition || "").toLowerCase() ===
-            condition.toLowerCase()
-        ).length;
+    defectImage.src = imageURL(url);
+    defectVisualSection.style.display = "block";
 
-    const pass = countCondition("Pass");
-    const fail = countCondition("Fail");
-    const review = countCondition("Review");
+    const locations = Array.isArray(inspection.defectLocations)
+        ? inspection.defectLocations
+        : [];
 
-    const qualityScore = total
-        ? Math.round((pass / total) * 100)
-        : 0;
-
-    const failureRate = total
-        ? Math.round((fail / total) * 100)
-        : 0;
-
-    const qualityElement = document.getElementById("qualityScore");
-    const passElement = document.getElementById("passRate");
-    const failureElement = document.getElementById("failureRate");
-    const reviewElement = document.getElementById("reviewCount");
-
-    if (qualityElement) qualityElement.textContent = qualityScore + "%";
-    if (passElement) passElement.textContent = qualityScore + "%";
-    if (failureElement) failureElement.textContent = failureRate + "%";
-    if (reviewElement) reviewElement.textContent = review;
-
-    if (typeof Chart === "undefined") {
-        console.warn("Chart.js is not loaded.");
+    if (!locations.length) {
+        defectList.textContent =
+            "No saved defect coordinates are available. Please review the image manually.";
         return;
     }
 
-    createAnalyticsChart(
-        "resultChart",
-        "doughnut",
-        ["Pass", "Fail", "Review"],
-        [pass, fail, review],
-        "Inspection Results"
-    );
+    const ns = "http://www.w3.org/2000/svg";
 
-    const severities = ["Critical", "Major", "Minor", "None"];
+    locations.forEach((item, index) => {
+        if (!Array.isArray(item.box_2d) || item.box_2d.length !== 4) return;
 
-    const severityCounts = severities.map(severity =>
-        inspectionHistory.filter(item =>
-            String(item.severity || "").toLowerCase() ===
-            severity.toLowerCase()
-        ).length
-    );
+        const [ymin, xmin, ymax, xmax] = item.box_2d.map(Number);
 
-    createAnalyticsChart(
-        "severityChart",
-        "bar",
-        severities,
-        severityCounts,
-        "Defect Severity"
-    );
+        if (![ymin, xmin, ymax, xmax].every(Number.isFinite)) return;
 
-    const products = [
-        ...new Set(
-            inspectionHistory.map(item =>
-                item.product || "Unknown Product"
-            )
-        )
-    ];
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", xmin);
+        rect.setAttribute("y", ymin);
+        rect.setAttribute("width", xmax - xmin);
+        rect.setAttribute("height", ymax - ymin);
+        rect.setAttribute("class", "defect-box");
+        defectOverlay.appendChild(rect);
 
-    const productPassRates = products.map(product => {
-        const records = inspectionHistory.filter(item =>
-            (item.product || "Unknown Product") === product
-        );
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", xmin);
+        label.setAttribute("y", Math.max(18, ymin - 8));
+        label.setAttribute("class", "defect-label");
+        label.textContent = `${index + 1}. ${item.label || "Defect"}`;
+        defectOverlay.appendChild(label);
 
-        const passed = records.filter(item =>
-            item.condition === "Pass"
-        ).length;
-
-        return records.length
-            ? Math.round((passed / records.length) * 100)
-            : 0;
+        const entry = document.createElement("div");
+        entry.className = "defect-item";
+        entry.textContent = `${index + 1}. ${item.label || "Defect"} — ${item.confidence || "Unknown"} confidence`;
+        defectList.appendChild(entry);
     });
-
-    createAnalyticsChart(
-        "productChart",
-        "bar",
-        products,
-        productPassRates,
-        "Product Pass Rate (%)"
-    );
-
-    const monthlyRecords = {};
-
-    inspectionHistory.forEach(item => {
-        const date = item.createdAt
-            ? new Date(item.createdAt)
-            : new Date(item.date);
-
-        if (Number.isNaN(date.getTime())) return;
-
-        const month = date.toLocaleString("en-US", {
-            month: "short",
-            year: "numeric"
-        });
-
-        monthlyRecords[month] = (monthlyRecords[month] || 0) + 1;
-    });
-
-    const sortedMonths = Object.keys(monthlyRecords).sort(
-        (a, b) => new Date(a) - new Date(b)
-    );
-
-    createAnalyticsChart(
-        "monthlyChart",
-        "line",
-        sortedMonths,
-        sortedMonths.map(month => monthlyRecords[month]),
-        "Monthly Inspections"
-    );
-
-    const categories = {};
-
-    inspectionHistory.forEach(item => {
-        const defects = Array.isArray(item.defects)
-            ? item.defects
-            : [];
-
-        if (item.defects_found === true || defects.length > 0) {
-            const category = item.defect_category || "General";
-            categories[category] = (categories[category] || 0) + 1;
-        }
-    });
-
-    createAnalyticsChart(
-        "defectChart",
-        "doughnut",
-        Object.keys(categories),
-        Object.values(categories),
-        "Defect Categories"
-    );
 }
 
 // ==========================================
-// CHART CREATION
+// DASHBOARD
+// ==========================================
+
+function updateDashboard() {
+    const total = inspectionHistory.length;
+    const passed = inspectionHistory.filter(x => x.condition === "Pass").length;
+    const failed = inspectionHistory.filter(x => x.condition === "Fail").length;
+    const pending = inspectionHistory.filter(x => !x.reviewed).length;
+    const defects = inspectionHistory.filter(x => x.defects_found || x.defects?.length).length;
+
+    if ($("total")) $("total").textContent = total;
+    if ($("defects")) $("defects").textContent = defects;
+    if ($("dashboardPassed")) $("dashboardPassed").textContent = passed;
+    if ($("dashboardFailed")) $("dashboardFailed").textContent = failed;
+    if ($("dashboardPending")) $("dashboardPending").textContent = pending;
+
+    const recent = $("dashboardRecentActivity");
+    if (!recent) return;
+
+    if (!total) {
+        recent.innerHTML = "<p>No inspections yet. Start your first AI inspection!</p>";
+        return;
+    }
+
+    recent.innerHTML = inspectionHistory.slice(0, 5).map(item => `
+        <div class="activity-item">
+            <div>
+                <strong>${escapeHTML(item.product)}</strong>
+                <small>${escapeHTML(new Date(item.createdAt || item.date).toLocaleString())}</small>
+            </div>
+            <span>${escapeHTML(item.condition)}</span>
+        </div>
+    `).join("");
+}
+
+// ==========================================
+// ANALYTICS
 // ==========================================
 
 function createAnalyticsChart(id, type, labels, values, title) {
-    const canvas = document.getElementById(id);
-
+    const canvas = $(id);
     if (!canvas || typeof Chart === "undefined") return;
 
-    const existingChart = Chart.getChart(canvas);
-
-    if (existingChart) {
-        existingChart.destroy();
-    }
+    Chart.getChart(canvas)?.destroy();
 
     new Chart(canvas, {
         type,
@@ -553,243 +825,188 @@ function createAnalyticsChart(id, type, labels, values, title) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: type === "doughnut"
-                }
-            },
-            scales: type === "bar" || type === "line"
-                ? {
-                    y: {
-                        beginAtZero: true
-                    }
-                }
+            plugins: { legend: { display: type === "doughnut" } },
+            scales: ["bar", "line"].includes(type)
+                ? { y: { beginAtZero: true } }
                 : {}
         }
     });
 }
 
+function updateAnalytics() {
+    const total = inspectionHistory.length;
+    const pass = inspectionHistory.filter(x => x.condition === "Pass").length;
+    const fail = inspectionHistory.filter(x => x.condition === "Fail").length;
+    const review = inspectionHistory.filter(x => x.condition === "Review").length;
+
+    const score = total ? Math.round(pass / total * 100) : 0;
+
+    if ($("qualityScore")) $("qualityScore").textContent = score + "%";
+    if ($("passRate")) $("passRate").textContent = score + "%";
+    if ($("failureRate")) $("failureRate").textContent =
+        (total ? Math.round(fail / total * 100) : 0) + "%";
+    if ($("reviewCount")) $("reviewCount").textContent = review;
+
+    if (typeof Chart === "undefined") return;
+
+    createAnalyticsChart("resultChart", "doughnut",
+        ["Pass", "Fail", "Review"], [pass, fail, review], "Inspection Results");
+
+    const severityLabels = ["Critical", "Major", "Minor", "None"];
+    createAnalyticsChart("severityChart", "bar", severityLabels,
+        severityLabels.map(s => inspectionHistory.filter(x =>
+            String(x.severity).toLowerCase() === s.toLowerCase()).length),
+        "Defect Severity");
+
+    const products = [...new Set(inspectionHistory.map(x => x.product || "Unknown"))];
+
+    createAnalyticsChart("productChart", "bar", products,
+        products.map(p => {
+            const records = inspectionHistory.filter(x => x.product === p);
+            return records.length
+                ? Math.round(records.filter(x => x.condition === "Pass").length / records.length * 100)
+                : 0;
+        }), "Product Pass Rate (%)");
+
+    const months = {};
+
+    inspectionHistory.forEach(x => {
+        const date = new Date(x.createdAt || x.date);
+        if (Number.isNaN(date.getTime())) return;
+        const key = date.toLocaleString("en-US", { month: "short", year: "numeric" });
+        months[key] = (months[key] || 0) + 1;
+    });
+
+    const monthLabels = Object.keys(months);
+
+    createAnalyticsChart("monthlyChart", "line", monthLabels,
+        monthLabels.map(m => months[m]), "Monthly Inspections");
+
+    const categories = {};
+
+    inspectionHistory.forEach(x => {
+        if (x.defects_found || x.defects?.length) {
+            const category = x.defect_category || "General";
+            categories[category] = (categories[category] || 0) + 1;
+        }
+    });
+
+    createAnalyticsChart("defectChart", "doughnut",
+        Object.keys(categories), Object.values(categories), "Defect Categories");
+}
+
 // ==========================================
-// INSPECTION HISTORY
+// HISTORY
 // ==========================================
 
 function renderHistory() {
     if (!historyList) return;
 
-    const searchText = historySearch
-        ? historySearch.value.toLowerCase().trim()
-        : "";
+    const search = historySearch?.value.toLowerCase().trim() || "";
+    const filter = historyFilter?.value || "All";
 
-    const filterValue = historyFilter
-        ? historyFilter.value
-        : "All";
+    const records = inspectionHistory.filter(item =>
+        String(item.product || "").toLowerCase().includes(search) &&
+        (filter === "All" || item.condition === filter)
+    );
 
-    const filteredHistory = inspectionHistory.filter(item => {
-        const matchesSearch = String(item.product || "")
-            .toLowerCase()
-            .includes(searchText);
-
-        const matchesFilter =
-            filterValue === "All" ||
-            item.condition === filterValue;
-
-        return matchesSearch && matchesFilter;
-    });
-
-    if (filteredHistory.length === 0) {
-        historyList.innerHTML =
-            "<p>No matching inspection records found.</p>";
+    if (!records.length) {
+        historyList.innerHTML = "<p>No matching inspection records found.</p>";
         return;
     }
 
-    historyList.innerHTML = filteredHistory.map(item => {
-        const imageHTML = item.image_url
-            ? `<img src="${escapeHTML(item.image_url)}"
-                alt="Inspected product"
-                style="width:90px;height:75px;object-fit:cover;border-radius:8px;">`
-            : "";
+    historyList.innerHTML = records.map(item => `
+        <div class="history-item">
+            ${item.image_url ? `
+                <img src="${escapeHTML(imageURL(item.image_url))}"
+                    alt="Inspected product"
+                    style="width:90px;height:75px;object-fit:cover;border-radius:8px">
+            ` : ""}
 
-        return `
-            <div class="history-item">
-                ${imageHTML}
+            <div class="history-details">
+                <h3>${escapeHTML(item.product)}</h3>
+                <p>Condition: <strong>${escapeHTML(item.condition)}</strong></p>
+                <p>Severity: ${escapeHTML(item.severity)}</p>
+                <p>Category: ${escapeHTML(item.defect_category)}</p>
+                <p>Date: ${escapeHTML(new Date(item.createdAt || item.date).toLocaleString())}</p>
+                <p>${item.reviewed ? "Human reviewed" : "AI inspection"}</p>
 
-                <div class="history-details">
-                    <h3>${escapeHTML(item.product)}</h3>
-
-                    <p>Condition:
-                        <strong>${escapeHTML(item.condition)}</strong>
-                    </p>
-
-                    <p>Severity: ${escapeHTML(item.severity)}</p>
-
-                    <p>Category:
-                        ${escapeHTML(item.defect_category || "General")}
-                    </p>
-
-                    <p>Date: ${escapeHTML(item.date)}</p>
-
-                    <p>
-                        ${item.reviewed ? "Human reviewed" : "AI inspection"}
-                    </p>
-
-                    <button data-action="view"
-                        data-id="${escapeHTML(item.id)}">
-                        View Details
-                    </button>
-
-                    <button data-action="delete"
-                        data-id="${escapeHTML(item.id)}">
-                        Delete
-                    </button>
-                </div>
+                <button data-action="view" data-id="${escapeHTML(item.id)}">View Details</button>
+                <button data-action="delete" data-id="${escapeHTML(item.id)}">Delete</button>
             </div>
-            <hr>
-        `;
-    }).join("");
+        </div>
+        <hr>
+    `).join("");
 }
 
-if (historySearch) {
-    historySearch.addEventListener("input", renderHistory);
-}
-
-if (historyFilter) {
-    historyFilter.addEventListener("change", renderHistory);
-}
-
-// ==========================================
-// VIEW AND DELETE HISTORY
-// ==========================================
+historySearch?.addEventListener("input", renderHistory);
+historyFilter?.addEventListener("change", renderHistory);
 
 if (historyList) {
-    historyList.addEventListener("click", async function (event) {
+    historyList.addEventListener("click", async event => {
         const button = event.target.closest("button[data-action]");
-
         if (!button) return;
 
-        const id = button.dataset.id;
-
-        const index = inspectionHistory.findIndex(
-            item => String(item.id) === String(id)
-        );
-
-        if (index === -1) return;
-
-        const record = inspectionHistory[index];
+        const record = inspectionHistory.find(x => String(x.id) === String(button.dataset.id));
+        if (!record) return;
 
         if (button.dataset.action === "view") {
             latestRecord = record;
             latestInspection = record.inspection || record;
 
-            if (typeof navigateToPage === "function") {
-                navigateToPage("inspection");
-            }
+            if (typeof navigateToPage === "function") navigateToPage("inspection");
 
-            renderDefectVisual(
-                latestInspection,
-                record.image_url
-            );
+            renderDefectVisual(latestInspection, record.image_url);
 
             if (results) {
                 results.innerHTML = `
                     <h2>Inspection Details</h2>
-
-                    ${record.image_url
-                        ? `<img src="${escapeHTML(record.image_url)}"
-                            style="max-width:100%;max-height:300px;border-radius:10px;">`
-                        : ""}
-
+                    ${record.image_url ? `<img src="${escapeHTML(imageURL(record.image_url))}" style="max-width:100%;max-height:300px;border-radius:10px">` : ""}
                     <h3>${escapeHTML(record.product)}</h3>
-
                     <p>Condition: ${escapeHTML(record.condition)}</p>
                     <p>Severity: ${escapeHTML(record.severity)}</p>
                     <p>Category: ${escapeHTML(record.defect_category)}</p>
-
-                    <p>Explanation:
-                        ${escapeHTML(record.explanation || "Not available")}
-                    </p>
-
-                    <p>Recommendation:
-                        ${escapeHTML(record.recommendation || "Not available")}
-                    </p>
-
-                    <p>Confidence:
-                        ${escapeHTML(record.confidence || "Not available")}
-                    </p>
-
+                    <p>Explanation: ${escapeHTML(record.explanation)}</p>
+                    <p>Recommendation: ${escapeHTML(record.recommendation)}</p>
+                    <p>Confidence: ${escapeHTML(record.confidence)}</p>
                     <h3>Defects</h3>
-
-                    <ul>
-                        ${(record.defects || []).map(defect =>
-                            `<li>${escapeHTML(defect)}</li>`
-                        ).join("")}
-                    </ul>
+                    <ul>${(record.defects || []).map(d => `<li>${escapeHTML(d)}</li>`).join("")}</ul>
                 `;
-
                 results.style.display = "block";
-                results.scrollIntoView({ behavior: "smooth" });
             }
 
             if (finalCondition) finalCondition.value = record.condition;
             if (finalSeverity) finalSeverity.value = record.severity;
             if (reviewNotes) reviewNotes.value = record.reviewNotes || "";
-
             if (saveReviewBtn) saveReviewBtn.disabled = false;
             if (downloadReportBtn) downloadReportBtn.disabled = false;
-
             return;
         }
 
         if (button.dataset.action === "delete") {
-            const confirmed = confirm(
-                "Delete this inspection record and its stored image?"
-            );
-
-            if (!confirmed) return;
+            if (!confirm("Delete this inspection record and its stored image?")) return;
 
             button.disabled = true;
 
             try {
-                if (record.image_url) {
-                    const filename = getImageFilename(record.image_url);
+                await api(`/api/history/${encodeURIComponent(record.id)}`, {
+                    method: "DELETE"
+                });
 
-                    if (filename) {
-                        const response = await fetch(
-                            `/api/inspection-image/${encodeURIComponent(filename)}`,
-                            { method: "DELETE" }
-                        );
+                inspectionHistory = inspectionHistory.filter(x => x.id !== record.id);
 
-                        const data = await response.json();
-
-                        if (!response.ok || !data.success) {
-                            throw new Error(
-                                data.message || "Image deletion failed."
-                            );
-                        }
-                    }
+                if (latestRecord?.id === record.id) {
+                    latestRecord = null;
+                    latestInspection = null;
+                    clearDefectVisual();
                 }
 
-                inspectionHistory.splice(index, 1);
-
-                saveHistory();
                 renderHistory();
                 updateDashboard();
                 updateAnalytics();
 
-                if (latestRecord && latestRecord.id === id) {
-                    latestRecord = null;
-                    latestInspection = null;
-
-                    clearDefectVisual();
-
-                    if (saveReviewBtn) saveReviewBtn.disabled = true;
-                    if (downloadReportBtn) downloadReportBtn.disabled = true;
-                }
-
-                alert("Inspection record deleted successfully.");
-
             } catch (error) {
-                console.error("Delete error:", error);
-                alert(error.message || "Could not delete the inspection.");
+                alert(error.message);
                 button.disabled = false;
             }
         }
@@ -800,16 +1017,13 @@ if (historyList) {
 // DISPLAY INSPECTION RESULT
 // ==========================================
 
-function showInspectionResult(inspection, imageUrl = null) {
+function showInspectionResult(inspection, imageUrl, id) {
     latestInspection = inspection;
 
     const defects = getDefects(inspection);
 
     const record = {
-        id: crypto.randomUUID
-            ? crypto.randomUUID()
-            : String(Date.now()),
-
+        id,
         product: inspection.product || "Unknown product",
         condition: inspection.condition || "Review",
         severity: inspection.severity || "None",
@@ -820,9 +1034,8 @@ function showInspectionResult(inspection, imageUrl = null) {
         recommendation: inspection.recommendation || "",
         confidence: inspection.confidence || "Low",
         humanReviewRequired: inspection.humanReviewRequired === true,
-        date: new Date().toLocaleString(),
+        date: new Date().toISOString(),
         createdAt: new Date().toISOString(),
-        source: "AI",
         image_url: imageUrl,
         reviewed: false,
         reviewNotes: "",
@@ -830,80 +1043,41 @@ function showInspectionResult(inspection, imageUrl = null) {
     };
 
     latestRecord = record;
-
     inspectionHistory.unshift(record);
-
-    if (inspectionHistory.length > 50) {
-        inspectionHistory = inspectionHistory.slice(0, 50);
-    }
-
-    saveHistory();
+    inspectionHistory = inspectionHistory.slice(0, 50);
 
     if (finalCondition) finalCondition.value = record.condition;
     if (finalSeverity) finalSeverity.value = record.severity;
     if (reviewNotes) reviewNotes.value = "";
-
     if (saveReviewBtn) saveReviewBtn.disabled = false;
+    if (downloadReportBtn) downloadReportBtn.disabled = false;
 
     if (results) {
         results.innerHTML = `
             <h2>Inspection Result</h2>
-
-            ${imageUrl
-                ? `<img src="${escapeHTML(imageUrl)}"
-                    alt="Inspected product"
-                    style="max-width:100%;max-height:300px;border-radius:10px;">`
-                : ""}
-
+            <img src="${escapeHTML(imageURL(imageUrl))}"
+                alt="Inspected product"
+                style="max-width:100%;max-height:300px;border-radius:10px">
             <h3>${escapeHTML(record.product)}</h3>
-
-            <p>Condition:
-                <strong>${escapeHTML(record.condition)}</strong>
-            </p>
-
-            <p>Severity:
-                <strong>${escapeHTML(record.severity)}</strong>
-            </p>
-
-            <p>Defect Category:
-                ${escapeHTML(record.defect_category)}
-            </p>
-
+            <p>Condition: <strong>${escapeHTML(record.condition)}</strong></p>
+            <p>Severity: <strong>${escapeHTML(record.severity)}</strong></p>
+            <p>Defect Category: ${escapeHTML(record.defect_category)}</p>
             <p>Confidence: ${escapeHTML(record.confidence)}</p>
-
             <h3>Detected Defects</h3>
-
             ${defects.length
-                ? `<ul>${defects.map(defect =>
-                    `<li>${escapeHTML(defect)}</li>`
-                ).join("")}</ul>`
+                ? `<ul>${defects.map(d => `<li>${escapeHTML(d)}</li>`).join("")}</ul>`
                 : "<p>No visible defects identified.</p>"}
-
             <h3>Explanation</h3>
             <p>${escapeHTML(record.explanation)}</p>
-
             <h3>Recommendation</h3>
             <p>${escapeHTML(record.recommendation)}</p>
-
-            ${record.humanReviewRequired
-                ? "<p><strong>Human review required.</strong></p>"
-                : ""}
-
-            <p><small>
-                AI visual inspection is preliminary and does not verify
-                hidden or internal product safety.
-            </small></p>
+            ${record.humanReviewRequired ? "<p><strong>Human review required.</strong></p>" : ""}
+            <p><small>AI inspection is preliminary and does not verify hidden or internal product safety.</small></p>
         `;
-
         results.style.display = "block";
     }
 
     renderDefectVisual(inspection, imageUrl);
-
-    if (downloadReportBtn) {
-        downloadReportBtn.disabled = false;
-    }
-
     renderHistory();
     updateDashboard();
     updateAnalytics();
@@ -913,86 +1087,78 @@ function showInspectionResult(inspection, imageUrl = null) {
 // RUN AI INSPECTION
 // ==========================================
 
-if (inspectBtn) {
-    inspectBtn.addEventListener("click", async function () {
-        if (!selectedImage) {
-            showMessage("Please select a product image first.", "#ff6464");
-            return;
+inspectBtn?.addEventListener("click", async () => {
+    if (!selectedImage) {
+        showMessage("Please select a product image first.", "#ff6464");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("productImage", selectedImage);
+
+    inspectBtn.disabled = true;
+    clearDefectVisual();
+    showMessage("AI is inspecting your product...", "#20c997");
+
+    try {
+        const response = await fetch("/api/inspect", {
+            method: "POST",
+            credentials: "same-origin",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Inspection failed.");
         }
 
-        const formData = new FormData();
-        formData.append("productImage", selectedImage);
+        showInspectionResult(data.inspection, data.imageUrl, data.id);
 
-        inspectBtn.disabled = true;
+        if (data.usage) updateInspectionUsage(data.usage);
 
-        clearDefectVisual();
+        showMessage("Inspection completed successfully!", "#20c997");
 
-        showMessage(
-            "AI is inspecting your product...",
-            "#20c997"
+    } catch (error) {
+        showMessage(error.message, "#ff6464");
+
+        if (error.message.toLowerCase().includes("daily inspection limit")) {
+            updateInspectionUsage({ remaining: 0 });
+        }
+
+        if (error.message.toLowerCase().includes("log in")) {
+            await logout();
+        }
+
+    } finally {
+        inspectBtn.disabled = false;
+    }
+});
+
+// ==========================================
+// HUMAN REVIEW - SAVE TO POSTGRESQL
+// ==========================================
+
+saveReviewBtn?.addEventListener("click", async () => {
+    if (!latestRecord) {
+        if (reviewMessage) reviewMessage.textContent = "Open an inspection record first.";
+        return;
+    }
+
+    const condition = finalCondition?.value || latestRecord.condition;
+    const severity = finalSeverity?.value || latestRecord.severity;
+    const notes = reviewNotes?.value.trim() || "";
+
+    saveReviewBtn.disabled = true;
+
+    try {
+        await api(`/api/history/${encodeURIComponent(latestRecord.id)}/review`,
+            jsonOptions("PATCH", {
+                condition,
+                severity,
+                reviewNotes: notes
+            })
         );
-
-        try {
-            const response = await fetch("/api/inspect", {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Inspection failed.");
-            }
-
-            showInspectionResult(
-                data.inspection,
-                data.imageUrl
-            );
-
-            showMessage(
-                "Inspection completed successfully!",
-                "#20c997"
-            );
-
-        } catch (error) {
-            console.error("Inspection error:", error);
-
-            showMessage(
-                error.message || "Unable to inspect image.",
-                "#ff6464"
-            );
-
-        } finally {
-            inspectBtn.disabled = false;
-        }
-    });
-}
-
-// ==========================================
-// HUMAN REVIEW
-// ==========================================
-
-if (saveReviewBtn) {
-    saveReviewBtn.addEventListener("click", function () {
-        if (!latestRecord) {
-            if (reviewMessage) {
-                reviewMessage.textContent =
-                    "Please inspect a product or open a history record first.";
-            }
-            return;
-        }
-
-        const condition = finalCondition
-            ? finalCondition.value
-            : latestRecord.condition;
-
-        const severity = finalSeverity
-            ? finalSeverity.value
-            : latestRecord.severity;
-
-        const notes = reviewNotes
-            ? reviewNotes.value.trim()
-            : "";
 
         latestRecord.condition = condition;
         latestRecord.severity = severity;
@@ -1005,263 +1171,191 @@ if (saveReviewBtn) {
             severity
         };
 
-        saveHistory();
         renderHistory();
         updateDashboard();
         updateAnalytics();
 
-        if (reviewMessage) {
-            reviewMessage.textContent =
-                "Human review saved successfully!";
-        }
-    });
-}
+        if (reviewMessage) reviewMessage.textContent = "Human review saved successfully.";
+
+    } catch (error) {
+        if (reviewMessage) reviewMessage.textContent = error.message;
+    } finally {
+        saveReviewBtn.disabled = false;
+    }
+});
 
 // ==========================================
-// IMAGE TO DATA URL FOR PDF
+// PDF REPORT
 // ==========================================
 
 async function imageUrlToDataURL(url) {
-    const response = await fetch(url);
+    const response = await fetch(imageURL(url), {
+        credentials: "same-origin"
+    });
 
-    if (!response.ok) {
-        throw new Error("Unable to load inspection image.");
-    }
+    if (!response.ok) throw new Error("Unable to load inspection image.");
 
     const blob = await response.blob();
 
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-
         reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
-
         reader.readAsDataURL(blob);
     });
 }
 
-// ==========================================
-// PDF REPORT GENERATION
-// ==========================================
+downloadReportBtn?.addEventListener("click", async () => {
+    if (!latestRecord) {
+        alert("Please inspect a product or open a history record first.");
+        return;
+    }
 
-if (downloadReportBtn) {
-    downloadReportBtn.addEventListener("click", async function () {
-        if (!latestRecord) {
-            alert("Please inspect a product or open a history record first.");
-            return;
-        }
+    if (!window.jspdf?.jsPDF) {
+        alert("PDF library is not loaded.");
+        return;
+    }
 
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-            alert("PDF library is not loaded. Check index.html.");
-            return;
-        }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF();
+    let y = 20;
 
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF();
+    pdf.setFontSize(20);
+    pdf.text("INSPECTRA AI", 20, y);
+    y += 10;
 
-        let y = 20;
+    pdf.setFontSize(14);
+    pdf.text("Product Quality Inspection Report", 20, y);
+    y += 12;
 
-        pdf.setFontSize(20);
-        pdf.text("INSPECTRA AI", 20, y);
+    pdf.setFontSize(11);
 
-        y += 10;
+    const fields = [
+        ["Product", latestRecord.product],
+        ["Condition", latestRecord.condition],
+        ["Severity", latestRecord.severity],
+        ["Defect Category", latestRecord.defect_category],
+        ["Confidence", latestRecord.confidence],
+        ["Date", new Date(latestRecord.createdAt).toLocaleString()],
+        ["Human Reviewed", latestRecord.reviewed ? "Yes" : "No"],
+        ["Review Notes", latestRecord.reviewNotes || "None"]
+    ];
 
-        pdf.setFontSize(14);
-        pdf.text("Product Quality Inspection Report", 20, y);
+    for (const [label, value] of fields) {
+        pdf.text(`${label}: ${String(value || "")}`, 20, y);
+        y += 8;
+    }
 
-        y += 12;
-
-        pdf.setFontSize(11);
-
-        const fields = [
-            ["Product", latestRecord.product],
-            ["Condition", latestRecord.condition],
-            ["Severity", latestRecord.severity],
-            ["Defect Category", latestRecord.defect_category],
-            ["Confidence", latestRecord.confidence],
-            ["Date", latestRecord.date],
-            ["Human Reviewed", latestRecord.reviewed ? "Yes" : "No"],
-            ["Review Notes", latestRecord.reviewNotes || "None"]
-        ];
-
-        for (const [label, value] of fields) {
-            pdf.text(`${label}: ${String(value || "")}`, 20, y);
-            y += 8;
-        }
-
-        if (latestRecord.image_url) {
-            try {
-                const imageData = await imageUrlToDataURL(
-                    latestRecord.image_url
-                );
-
-                if (y > 170) {
-                    pdf.addPage();
-                    y = 20;
-                }
-
-                pdf.text("Inspected Product Image", 20, y);
-                y += 5;
-
-                pdf.addImage(imageData, "JPEG", 20, y, 100, 65);
-
-                y += 72;
-
-            } catch (error) {
-                console.error("PDF image error:", error);
-            }
-        }
-
-        const sections = [
-            ["Defects", (latestRecord.defects || []).join(", ") || "None"],
-            ["Explanation", latestRecord.explanation],
-            ["Recommendation", latestRecord.recommendation]
-        ];
-
-        for (const [heading, content] of sections) {
-            if (y > 260) {
+    if (latestRecord.image_url) {
+        try {
+            const image = await imageUrlToDataURL(latestRecord.image_url);
+            if (y > 170) {
                 pdf.addPage();
                 y = 20;
             }
-
-            pdf.setFont(undefined, "bold");
-            pdf.text(heading, 20, y);
-            y += 7;
-
-            pdf.setFont(undefined, "normal");
-
-            const lines = pdf.splitTextToSize(
-                String(content || "Not available"),
-                170
-            );
-
-            for (const line of lines) {
-                if (y > 280) {
-                    pdf.addPage();
-                    y = 20;
-                }
-
-                pdf.text(line, 20, y);
-                y += 6;
-            }
-
+            pdf.text("Inspected Product Image", 20, y);
             y += 5;
+            pdf.addImage(image, "JPEG", 20, y, 100, 65);
+            y += 72;
+        } catch (error) {
+            console.warn("PDF image error:", error);
+        }
+    }
+
+    const sections = [
+        ["Defects", (latestRecord.defects || []).join(", ") || "None"],
+        ["Explanation", latestRecord.explanation],
+        ["Recommendation", latestRecord.recommendation]
+    ];
+
+    for (const [heading, content] of sections) {
+        if (y > 260) {
+            pdf.addPage();
+            y = 20;
         }
 
-        pdf.setFontSize(9);
+        pdf.setFont(undefined, "bold");
+        pdf.text(heading, 20, y);
+        y += 7;
 
-        pdf.text(
-            "Disclaimer: AI visual inspection is preliminary. Human verification is recommended.",
-            20,
-            Math.min(y + 5, 285)
-        );
+        pdf.setFont(undefined, "normal");
 
-        pdf.save("INSPECTRA_AI_Report.pdf");
-    });
-}
+        const lines = pdf.splitTextToSize(String(content || "Not available"), 170);
+
+        for (const line of lines) {
+            if (y > 280) {
+                pdf.addPage();
+                y = 20;
+            }
+            pdf.text(line, 20, y);
+            y += 6;
+        }
+        y += 5;
+    }
+
+    pdf.setFontSize(9);
+    pdf.text(
+        "Disclaimer: AI visual inspection is preliminary. Human verification is recommended.",
+        20,
+        Math.min(y + 5, 285)
+    );
+
+    pdf.save("INSPECTRA_AI_Report.pdf");
+});
 
 // ==========================================
 // AI QUALITY INSIGHTS
 // ==========================================
 
-if (generateInsightsBtn) {
-    generateInsightsBtn.addEventListener("click", async function () {
-        if (inspectionHistory.length === 0) {
-            alert("Complete an inspection before generating insights.");
-            return;
-        }
+generateInsightsBtn?.addEventListener("click", async () => {
+    if (!inspectionHistory.length) {
+        alert("Complete an inspection before generating insights.");
+        return;
+    }
 
-        generateInsightsBtn.disabled = true;
+    generateInsightsBtn.disabled = true;
+    if (insightsResults) insightsResults.textContent = "Generating AI quality insights...";
 
-        if (insightsResults) {
-            insightsResults.textContent =
-                "Generating AI quality insights...";
-        }
+    try {
+        // Backend loads the logged-in user's history directly.
+        const data = await api("/api/insights", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({})
+        });
 
-        try {
-            const response = await fetch("/api/insights", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    history: inspectionHistory
-                })
-            });
+        if (insightsResults) insightsResults.textContent = data.insights;
 
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(
-                    data.message || "Unable to generate insights."
-                );
-            }
-
-            if (insightsResults) {
-                insightsResults.textContent = data.insights;
-            }
-
-        } catch (error) {
-            console.error("Insights error:", error);
-
-            if (insightsResults) {
-                insightsResults.textContent = error.message;
-            }
-
-        } finally {
-            generateInsightsBtn.disabled = false;
-        }
-    });
-}
+    } catch (error) {
+        if (insightsResults) insightsResults.textContent = error.message;
+    } finally {
+        generateInsightsBtn.disabled = false;
+    }
+});
 
 // ==========================================
-// INITIALIZE APPLICATION
+// BEFORE & AFTER COMPARISON
 // ==========================================
 
-renderHistory();
-updateDashboard();
-updateAnalytics();
+const beforeImageInput = $("beforeImageInput");
+const afterImageInput = $("afterImageInput");
 
-console.log("INSPECTRA AI frontend loaded successfully.");
+const beforeImagePreview = $("beforeImagePreview");
+const afterImagePreview = $("afterImagePreview");
 
-// ==========================================
-// BEFORE & AFTER AI PRODUCT COMPARISON
-// ==========================================
+const beforePlaceholder = $("beforePlaceholder");
+const afterPlaceholder = $("afterPlaceholder");
 
-const beforeImageInput = document.getElementById("beforeImageInput");
-const afterImageInput = document.getElementById("afterImageInput");
-
-const beforeImagePreview = document.getElementById("beforeImagePreview");
-const afterImagePreview = document.getElementById("afterImagePreview");
-
-const beforePlaceholder = document.getElementById("beforePlaceholder");
-const afterPlaceholder = document.getElementById("afterPlaceholder");
-
-const compareImagesBtn = document.getElementById("compareImagesBtn");
-const comparisonMessage = document.getElementById("comparisonMessage");
-const comparisonResults = document.getElementById("comparisonResults");
-const comparisonReport = document.getElementById("comparisonReport");
-
-let beforeImageFile = null;
-let afterImageFile = null;
-let beforePreviewURL = null;
-let afterPreviewURL = null;
-
-// ==========================================
-// COMPARISON BUTTON
-// ==========================================
+const compareImagesBtn = $("compareImagesBtn");
+const comparisonMessage = $("comparisonMessage");
+const comparisonResults = $("comparisonResults");
+const comparisonReport = $("comparisonReport");
 
 function updateCompareButton() {
     if (compareImagesBtn) {
-        compareImagesBtn.disabled = !(
-            beforeImageFile && afterImageFile
-        );
+        compareImagesBtn.disabled = !(beforeImageFile && afterImageFile);
     }
 }
-
-// ==========================================
-// COMPARISON IMAGE PREVIEW
-// ==========================================
 
 function handleComparisonImage(file, type) {
     if (!file) return;
@@ -1278,67 +1372,39 @@ function handleComparisonImage(file, type) {
 
     if (type === "before") {
         beforeImageFile = file;
-
-        if (beforePreviewURL) {
-            URL.revokeObjectURL(beforePreviewURL);
-        }
-
+        if (beforePreviewURL) URL.revokeObjectURL(beforePreviewURL);
         beforePreviewURL = URL.createObjectURL(file);
 
         if (beforeImagePreview) {
             beforeImagePreview.src = beforePreviewURL;
             beforeImagePreview.style.display = "block";
         }
-
-        if (beforePlaceholder) {
-            beforePlaceholder.style.display = "none";
-        }
+        if (beforePlaceholder) beforePlaceholder.style.display = "none";
 
     } else {
         afterImageFile = file;
-
-        if (afterPreviewURL) {
-            URL.revokeObjectURL(afterPreviewURL);
-        }
-
+        if (afterPreviewURL) URL.revokeObjectURL(afterPreviewURL);
         afterPreviewURL = URL.createObjectURL(file);
 
         if (afterImagePreview) {
             afterImagePreview.src = afterPreviewURL;
             afterImagePreview.style.display = "block";
         }
-
-        if (afterPlaceholder) {
-            afterPlaceholder.style.display = "none";
-        }
+        if (afterPlaceholder) afterPlaceholder.style.display = "none";
     }
 
-    if (comparisonMessage) {
-        comparisonMessage.textContent = "";
-    }
-
-    if (comparisonResults) {
-        comparisonResults.style.display = "none";
-    }
-
+    if (comparisonMessage) comparisonMessage.textContent = "";
+    if (comparisonResults) comparisonResults.style.display = "none";
     updateCompareButton();
 }
 
-if (beforeImageInput) {
-    beforeImageInput.addEventListener("change", function () {
-        handleComparisonImage(this.files[0], "before");
-    });
-}
+beforeImageInput?.addEventListener("change", function () {
+    handleComparisonImage(this.files?.[0], "before");
+});
 
-if (afterImageInput) {
-    afterImageInput.addEventListener("change", function () {
-        handleComparisonImage(this.files[0], "after");
-    });
-}
-
-// ==========================================
-// DISPLAY COMPARISON REPORT
-// ==========================================
+afterImageInput?.addEventListener("change", function () {
+    handleComparisonImage(this.files?.[0], "after");
+});
 
 function displayComparisonReport(comparison) {
     if (!comparisonReport || !comparisonResults) return;
@@ -1364,29 +1430,18 @@ function displayComparisonReport(comparison) {
         title.textContent = heading;
 
         const content = document.createElement("p");
+        content.textContent = Array.isArray(value)
+            ? (value.length ? value.join("; ") : "None identified")
+            : (value || "Not available");
 
-        if (Array.isArray(value)) {
-            content.textContent = value.length
-                ? value.join("; ")
-                : "None identified";
-        } else {
-            content.textContent = value || "Not available";
-        }
-
-        section.appendChild(title);
-        section.appendChild(content);
-
+        section.append(title, content);
         comparisonReport.appendChild(section);
     });
 
-    if (comparison.humanReviewRequired === true) {
+    if (comparison.humanReviewRequired) {
         const warning = document.createElement("p");
-
-        warning.textContent =
-            "Human verification is required before making a final quality decision.";
-
+        warning.textContent = "Human verification is required before making a final quality decision.";
         warning.style.color = "#ff6464";
-
         comparisonReport.appendChild(warning);
     }
 
@@ -1394,66 +1449,51 @@ function displayComparisonReport(comparison) {
     comparisonResults.scrollIntoView({ behavior: "smooth" });
 }
 
-// ==========================================
-// RUN AI COMPARISON
-// ==========================================
+compareImagesBtn?.addEventListener("click", async () => {
+    if (!beforeImageFile || !afterImageFile) {
+        alert("Please select both product images.");
+        return;
+    }
 
-if (compareImagesBtn) {
-    compareImagesBtn.addEventListener("click", async function () {
-        if (!beforeImageFile || !afterImageFile) {
-            alert("Please select both product images.");
-            return;
+    const formData = new FormData();
+    formData.append("beforeImage", beforeImageFile);
+    formData.append("afterImage", afterImageFile);
+
+    compareImagesBtn.disabled = true;
+    if (comparisonMessage) comparisonMessage.textContent = "AI is comparing both product images...";
+    if (comparisonResults) comparisonResults.style.display = "none";
+
+    try {
+        const response = await fetch("/api/compare", {
+            method: "POST",
+            credentials: "same-origin",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Image comparison failed.");
         }
 
-        const formData = new FormData();
-
-        formData.append("beforeImage", beforeImageFile);
-        formData.append("afterImage", afterImageFile);
-
-        compareImagesBtn.disabled = true;
+        displayComparisonReport(data.comparison);
 
         if (comparisonMessage) {
-            comparisonMessage.textContent =
-                "AI is comparing both product images...";
+            comparisonMessage.textContent = "AI comparison completed successfully!";
         }
 
-        if (comparisonResults) {
-            comparisonResults.style.display = "none";
-        }
+    } catch (error) {
+        if (comparisonMessage) comparisonMessage.textContent = error.message;
+    } finally {
+        updateCompareButton();
+    }
+});
 
-        try {
-            const response = await fetch("/api/compare", {
-                method: "POST",
-                body: formData
-            });
+// ==========================================
+// START APPLICATION
+// ==========================================
 
-            const data = await response.json();
+createInspectionUsageDisplay();
+initializeAuth();
 
-            if (!response.ok || !data.success) {
-                throw new Error(
-                    data.message || "Image comparison failed."
-                );
-            }
-
-            displayComparisonReport(data.comparison);
-
-            if (comparisonMessage) {
-                comparisonMessage.textContent =
-                    "AI comparison completed successfully!";
-            }
-
-        } catch (error) {
-            console.error("Comparison error:", error);
-
-            if (comparisonMessage) {
-                comparisonMessage.textContent =
-                    error.message || "Unable to compare images.";
-            }
-
-        } finally {
-            updateCompareButton();
-        }
-    });
-}
-
-console.log("INSPECTRA AI comparison feature loaded.");
+console.log("INSPECTRA AI frontend loaded.");
