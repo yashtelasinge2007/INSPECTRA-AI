@@ -72,6 +72,8 @@ async function initializeDatabase() {
             review_notes TEXT DEFAULT '',
             reviewed BOOLEAN DEFAULT FALSE,
             image_filename VARCHAR(100) NOT NULL,
+            image_data BYTEA,
+            image_mime VARCHAR(50) DEFAULT 'image/jpeg',
             created_at TIMESTAMPTZ DEFAULT NOW()
         );
 
@@ -82,14 +84,20 @@ async function initializeDatabase() {
         ON sessions(user_id);
     `);
 
-    // Add columns safely to existing databases.
+    // Safely add columns to existing databases.
     await pool.query(`
         ALTER TABLE inspections
         ADD COLUMN IF NOT EXISTS defect_locations JSONB
         DEFAULT '[]'::jsonb;
+
+        ALTER TABLE inspections
+        ADD COLUMN IF NOT EXISTS image_data BYTEA;
+
+        ALTER TABLE inspections
+        ADD COLUMN IF NOT EXISTS image_mime VARCHAR(50)
+        DEFAULT 'image/jpeg';
     `);
 
-    // Profile photos are stored in PostgreSQL, not Render's temporary disk.
     await pool.query(`
         ALTER TABLE users
         ADD COLUMN IF NOT EXISTS profile_photo BYTEA,
@@ -98,6 +106,42 @@ async function initializeDatabase() {
 
     await pool.query("DELETE FROM sessions WHERE expires_at < NOW()");
 
+    // Best-effort migration of older images from the local uploads folder.
+    // Images already stored in PostgreSQL are not overwritten.
+    const oldImages = await pool.query(`
+        SELECT id, image_filename
+        FROM inspections
+        WHERE image_data IS NULL
+    `);
+
+    let migrated = 0;
+
+    for (const row of oldImages.rows) {
+        try {
+            const imagePath = path.join(uploadsDir, row.image_filename);
+
+            if (!fs.existsSync(imagePath)) continue;
+
+            const imageBuffer = await fs.promises.readFile(imagePath);
+
+            await pool.query(
+                `UPDATE inspections
+                 SET image_data = $1,
+                     image_mime = 'image/jpeg'
+                 WHERE id = $2 AND image_data IS NULL`,
+                [imageBuffer, row.id]
+            );
+
+            migrated++;
+        } catch (error) {
+            console.error(
+                `Could not migrate image ${row.image_filename}:`,
+                error.message
+            );
+        }
+    }
+
+    console.log(`Migrated ${migrated} older inspection images.`);
     console.log("PostgreSQL database initialized.");
 }
 
@@ -151,7 +195,6 @@ const upload = multer({
     }
 });
 
-// Profile photo upload: maximum 5 MB.
 const profilePhotoUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
@@ -520,8 +563,6 @@ app.get("/api/health", (req, res) => {
 // ACCOUNT ROUTES
 // ==================================================
 
-// -------------------- SIGN UP --------------------
-
 app.post("/api/auth/signup", async (req, res) => {
     try {
         const name = String(req.body.name || "").trim();
@@ -601,8 +642,6 @@ app.post("/api/auth/signup", async (req, res) => {
     }
 });
 
-// -------------------- LOGIN --------------------
-
 app.post("/api/auth/login", async (req, res) => {
     try {
         const email = String(req.body.email || "").trim().toLowerCase();
@@ -658,8 +697,6 @@ app.post("/api/auth/login", async (req, res) => {
     }
 });
 
-// -------------------- CURRENT USER --------------------
-
 app.get("/api/auth/me", requireAuth, (req, res) => {
     res.json({
         success: true,
@@ -672,8 +709,6 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
         }
     });
 });
-
-// -------------------- LOGOUT --------------------
 
 app.post("/api/auth/logout", requireAuth, async (req, res) => {
     try {
@@ -757,8 +792,6 @@ app.patch("/api/profile", requireAuth, async (req, res) => {
 // PROFILE PHOTO ROUTES
 // ==================================================
 
-// -------------------- GET PROFILE PHOTO --------------------
-
 app.get("/api/profile/photo", requireAuth, async (req, res) => {
     try {
         const result = await pool.query(
@@ -797,8 +830,6 @@ app.get("/api/profile/photo", requireAuth, async (req, res) => {
     }
 });
 
-// -------------------- UPLOAD OR REPLACE PROFILE PHOTO --------------------
-
 app.post(
     "/api/profile/photo",
     requireAuth,
@@ -812,9 +843,7 @@ app.post(
                 });
             }
 
-            // Validate the actual image format, not only its filename or MIME type.
             const metadata = await sharp(req.file.buffer).metadata();
-
             const allowedFormats = ["jpeg", "png", "webp"];
 
             if (!allowedFormats.includes(metadata.format)) {
@@ -824,7 +853,6 @@ app.post(
                 });
             }
 
-            // Convert and optimize every accepted image to JPEG.
             const optimizedPhoto = await sharp(req.file.buffer)
                 .rotate()
                 .resize(512, 512, {
@@ -864,8 +892,6 @@ app.post(
         }
     }
 );
-
-// -------------------- DELETE PROFILE PHOTO --------------------
 
 app.delete("/api/profile/photo", requireAuth, async (req, res) => {
     try {
@@ -995,11 +1021,6 @@ app.delete("/api/profile/account", requireAuth, async (req, res) => {
         await client.query("BEGIN");
         transactionStarted = true;
 
-        const images = await client.query(
-            "SELECT image_filename FROM inspections WHERE user_id = $1",
-            [req.user.id]
-        );
-
         await client.query(
             "DELETE FROM users WHERE id = $1",
             [req.user.id]
@@ -1007,12 +1028,6 @@ app.delete("/api/profile/account", requireAuth, async (req, res) => {
 
         await client.query("COMMIT");
         transactionStarted = false;
-
-        for (const row of images.rows) {
-            await fs.promises.unlink(
-                path.join(uploadsDir, row.image_filename)
-            ).catch(() => {});
-        }
 
         clearSessionCookie(res);
 
@@ -1138,7 +1153,7 @@ app.delete("/api/history/:id", requireAuth, async (req, res) => {
         const result = await pool.query(
             `DELETE FROM inspections
              WHERE id = $1 AND user_id = $2
-             RETURNING image_filename`,
+             RETURNING id`,
             [req.params.id, req.user.id]
         );
 
@@ -1149,13 +1164,9 @@ app.delete("/api/history/:id", requireAuth, async (req, res) => {
             });
         }
 
-        await fs.promises.unlink(
-            path.join(uploadsDir, result.rows[0].image_filename)
-        ).catch(() => {});
-
         return res.json({
             success: true,
-            message: "Inspection record deleted."
+            message: "Inspection record and its image deleted."
         });
 
     } catch (error) {
@@ -1172,16 +1183,10 @@ app.delete("/api/history/:id", requireAuth, async (req, res) => {
 
 app.delete("/api/history", requireAuth, async (req, res) => {
     try {
-        const result = await pool.query(
-            "DELETE FROM inspections WHERE user_id = $1 RETURNING image_filename",
+        await pool.query(
+            "DELETE FROM inspections WHERE user_id = $1",
             [req.user.id]
         );
-
-        for (const row of result.rows) {
-            await fs.promises.unlink(
-                path.join(uploadsDir, row.image_filename)
-            ).catch(() => {});
-        }
 
         return res.json({
             success: true,
@@ -1212,31 +1217,31 @@ app.get("/api/inspection-image/:filename", requireAuth, async (req, res) => {
         }
 
         const result = await pool.query(
-            `SELECT id FROM inspections
-             WHERE image_filename = $1 AND user_id = $2`,
+            `SELECT image_data, image_mime
+             FROM inspections
+             WHERE image_filename = $1
+             AND user_id = $2`,
             [filename, req.user.id]
         );
 
-        if (result.rows.length === 0) {
+        if (
+            result.rows.length === 0 ||
+            !result.rows[0].image_data
+        ) {
             return res.status(404).json({
                 success: false,
                 message: "Image not found."
             });
         }
 
-        const imagePath = path.join(uploadsDir, filename);
+        res.setHeader(
+            "Content-Type",
+            result.rows[0].image_mime || "image/jpeg"
+        );
 
-        if (!fs.existsSync(imagePath)) {
-            return res.status(404).json({
-                success: false,
-                message: "Image file is unavailable."
-            });
-        }
-
-        res.setHeader("Content-Type", "image/jpeg");
         res.setHeader("Cache-Control", "private, no-store");
 
-        return res.sendFile(imagePath);
+        return res.send(result.rows[0].image_data);
 
     } catch (error) {
         console.error("Private image error:", error);
@@ -1295,6 +1300,7 @@ app.post(
                 });
             }
 
+            // Optimize image before AI analysis and permanent storage.
             const optimizedImage = await sharp(req.file.buffer)
                 .rotate()
                 .resize({
@@ -1388,54 +1394,46 @@ RULES:
             const imageFilename = `${crypto.randomUUID()}.jpg`;
             const inspectionId = crypto.randomUUID();
 
-            await fs.promises.writeFile(
-                path.join(uploadsDir, imageFilename),
-                optimizedImage
+            // Save the inspection record AND image together in PostgreSQL.
+            await pool.query(
+                `INSERT INTO inspections (
+                    id,
+                    user_id,
+                    product,
+                    condition,
+                    severity,
+                    defect_category,
+                    defects,
+                    defect_locations,
+                    explanation,
+                    recommendation,
+                    confidence,
+                    human_review_required,
+                    image_filename,
+                    image_data,
+                    image_mime
+                ) VALUES (
+                    $1, $2, $3, $4, $5, $6, $7,
+                    $8, $9, $10, $11, $12, $13, $14, $15
+                )`,
+                [
+                    inspectionId,
+                    req.user.id,
+                    inspection.product,
+                    inspection.condition,
+                    inspection.severity,
+                    inspection.defectCategory,
+                    JSON.stringify(inspection.defects),
+                    JSON.stringify(inspection.defectLocations),
+                    inspection.explanation,
+                    inspection.recommendation,
+                    inspection.confidence,
+                    inspection.humanReviewRequired,
+                    imageFilename,
+                    optimizedImage,
+                    "image/jpeg"
+                ]
             );
-
-            try {
-                await pool.query(
-                    `INSERT INTO inspections (
-                        id,
-                        user_id,
-                        product,
-                        condition,
-                        severity,
-                        defect_category,
-                        defects,
-                        defect_locations,
-                        explanation,
-                        recommendation,
-                        confidence,
-                        human_review_required,
-                        image_filename
-                    ) VALUES (
-                        $1, $2, $3, $4, $5, $6, $7,
-                        $8, $9, $10, $11, $12, $13
-                    )`,
-                    [
-                        inspectionId,
-                        req.user.id,
-                        inspection.product,
-                        inspection.condition,
-                        inspection.severity,
-                        inspection.defectCategory,
-                        JSON.stringify(inspection.defects),
-                        JSON.stringify(inspection.defectLocations),
-                        inspection.explanation,
-                        inspection.recommendation,
-                        inspection.confidence,
-                        inspection.humanReviewRequired,
-                        imageFilename
-                    ]
-                );
-            } catch (databaseError) {
-                await fs.promises.unlink(
-                    path.join(uploadsDir, imageFilename)
-                ).catch(() => {});
-
-                throw databaseError;
-            }
 
             return res.json({
                 success: true,
