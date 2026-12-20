@@ -680,6 +680,10 @@ if (historyList) {
             latestRecord = record;
             latestInspection = record.inspection || record;
 
+            if (typeof navigateToPage === "function") {
+                navigateToPage("inspection");
+            }
+
             renderDefectVisual(
                 latestInspection,
                 record.image_url

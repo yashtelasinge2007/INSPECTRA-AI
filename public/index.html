@@ -7,6 +7,12 @@
 <title>INSPECTRA AI | Quality Intelligence Platform</title>
 
 <link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#080f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="INSPECTRA AI">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -894,5 +900,14 @@ if (resetHistoryBtn) {
 <!-- MAIN APPLICATION JAVASCRIPT -->
 <script src="/script.js"></script>
 
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js")
+            .then(() => console.log("INSPECTRA AI PWA ready"))
+            .catch(error => console.error("PWA registration failed:", error));
+    });
+}
+</script>
 </body>
 </html>
