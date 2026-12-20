@@ -8,18 +8,18 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 const sharp = require("sharp");
-const { GoogleGenAI } = require("@google/genai");
+const Groq = require("groq-sdk");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// -------------------- GEMINI SETUP --------------------
+// -------------------- GROQ AI SETUP --------------------
 
-const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY
+const groq = new Groq({
+    apiKey: process.env.GROQ_API_KEY
 });
 
-const MODEL = "gemini-3.8-flash";
+const MODEL = "qwen/qwen3.8-27b";
 
 // -------------------- FOLDERS --------------------
 
@@ -87,38 +87,103 @@ function isOnCooldown(map, key, duration) {
     return false;
 }
 
-// Gemini automatic retry for temporary errors
-async function generateContentWithRetry(request, maxAttempts = 3) {
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        try {
-            return await ai.models.generateContent(request);
-        } catch (error) {
-            const status = error.status || error.statusCode;
+function checkGroqKey(res) {
+    if (!process.env.GROQ_API_KEY) {
+        res.status(500).json({
+            success: false,
+            message: "Groq API key is missing. Please check your .env file."
+        });
 
-            if (status !== 503 && status !== 429) {
-                throw error;
-            }
-
-            if (attempt === maxAttempts) {
-                throw error;
-            }
-
-            const delay = attempt * 3000;
-
-            console.log(
-                `Gemini temporarily unavailable. Retry ${attempt}/${maxAttempts} in ${delay}ms.`
-            );
-
-            await new Promise(resolve => setTimeout(resolve, delay));
-        }
+        return false;
     }
 
-    throw new Error("Gemini request failed after retries.");
+    return true;
+}
+
+// -------------------- GROQ AI REQUEST --------------------
+
+async function generateGroqResponse(messages, jsonMode = false) {
+
+    const request = {
+        model: MODEL,
+        messages,
+        temperature: 0.2,
+        max_completion_tokens: 4096
+    };
+
+    if (jsonMode) {
+        request.response_format = {
+            type: "json_object"
+        };
+    }
+
+    const response = await groq.chat.completions.create(request);
+
+    const result = response.choices?.[0]?.message?.content;
+
+    if (!result || !result.trim()) {
+        throw new Error("Groq returned an empty AI response.");
+    }
+
+    return result;
+}
+
+// -------------------- GROQ ERROR HANDLER --------------------
+
+function sendGroqError(res, error, defaultMessage) {
+
+    const status = error.status || error.statusCode;
+
+    console.error("Groq API error:", {
+        status,
+        message: error.message
+    });
+
+    if (status === 401) {
+        return res.status(401).json({
+            success: false,
+            message: "Groq API authentication failed. Please check your API key."
+        });
+    }
+
+    if (status === 403) {
+        return res.status(403).json({
+            success: false,
+            message: "Groq API access denied. Check your account and model access."
+        });
+    }
+
+    if (status === 429) {
+        return res.status(429).json({
+            success: false,
+            message: "Groq API rate limit reached. Please wait before trying again."
+        });
+    }
+
+    if (status === 400) {
+        return res.status(400).json({
+            success: false,
+            message: "Groq could not process this request. Please try another image."
+        });
+    }
+
+    if (status >= 500) {
+        return res.status(503).json({
+            success: false,
+            message: "Groq AI is temporarily unavailable. Please try again later."
+        });
+    }
+
+    return res.status(500).json({
+        success: false,
+        message: error.message || defaultMessage
+    });
 }
 
 // -------------------- NORMALIZE INSPECTION --------------------
 
 function normalizeInspection(result) {
+
     const validConditions = ["Pass", "Fail", "Review"];
     const validSeverities = ["Minor", "Major", "Critical", "None"];
 
@@ -133,6 +198,7 @@ function normalizeInspection(result) {
     const defectLocations = Array.isArray(result.defectLocations)
         ? result.defectLocations
             .filter(item => {
+
                 if (!item || !Array.isArray(item.box_2d)) {
                     return false;
                 }
@@ -207,7 +273,9 @@ app.get("/", (req, res) => {
 app.get("/api/health", (req, res) => {
     res.json({
         success: true,
-        message: "INSPECTRA AI server is running."
+        message: "INSPECTRA AI server is running.",
+        aiProvider: "Groq",
+        model: MODEL
     });
 });
 
@@ -217,7 +285,9 @@ app.post(
     "/api/inspect",
     upload.single("productImage"),
     async (req, res) => {
+
         try {
+
             const clientKey = getClientKey(req);
 
             if (
@@ -240,11 +310,8 @@ app.post(
                 });
             }
 
-            if (!process.env.GEMINI_API_KEY) {
-                return res.status(500).json({
-                    success: false,
-                    message: "Gemini API key is missing. Check your .env file."
-                });
+            if (!checkGroqKey(res)) {
+                return;
             }
 
             const optimizedImage = await sharp(req.file.buffer)
@@ -316,29 +383,26 @@ RULES:
 11. Return JSON only. Do not use Markdown.
 `;
 
-            const response = await generateContentWithRetry({
-                model: MODEL,
-                contents: [
+            const rawText = await generateGroqResponse(
+                [
                     {
                         role: "user",
-                        parts: [
-                            { text: prompt },
+                        content: [
                             {
-                                inlineData: {
-                                    mimeType: "image/jpeg",
-                                    data: base64Image
+                                type: "text",
+                                text: prompt
+                            },
+                            {
+                                type: "image_url",
+                                image_url: {
+                                    url: `data:image/jpeg;base64,${base64Image}`
                                 }
                             }
                         ]
                     }
-                ]
-            });
-
-            const rawText = response.text || "";
-
-            if (!rawText.trim()) {
-                throw new Error("Gemini returned an empty response.");
-            }
+                ],
+                true
+            );
 
             let result;
 
@@ -370,28 +434,14 @@ RULES:
             });
 
         } catch (error) {
+
             console.error("Inspection error:", error);
 
-            const status = error.status || error.statusCode;
-
-            if (status === 429) {
-                return res.status(429).json({
-                    success: false,
-                    message: "Gemini API quota or rate limit reached. Please try again later."
-                });
-            }
-
-            if (status === 503) {
-                return res.status(503).json({
-                    success: false,
-                    message: "Gemini AI is temporarily busy after multiple attempts. Please try again later."
-                });
-            }
-
-            return res.status(500).json({
-                success: false,
-                message: error.message || "Inspection failed."
-            });
+            return sendGroqError(
+                res,
+                error,
+                "Inspection failed."
+            );
         }
     }
 );
@@ -405,7 +455,9 @@ app.post(
         { name: "afterImage", maxCount: 1 }
     ]),
     async (req, res) => {
+
         try {
+
             const clientKey = getClientKey(req);
 
             if (
@@ -431,11 +483,8 @@ app.post(
                 });
             }
 
-            if (!process.env.GEMINI_API_KEY) {
-                return res.status(500).json({
-                    success: false,
-                    message: "Gemini API key is missing."
-                });
+            if (!checkGroqKey(res)) {
+                return;
             }
 
             const beforeImage = await sharp(beforeFile.buffer)
@@ -515,39 +564,40 @@ explain this in overallChange and observations.
 Return JSON only. No Markdown.
 `;
 
-            const response = await generateContentWithRetry({
-                model: MODEL,
-                contents: [
+            const rawText = await generateGroqResponse(
+                [
                     {
                         role: "user",
-                        parts: [
-                            { text: prompt },
-                            { text: "BEFORE PRODUCT IMAGE:" },
+                        content: [
                             {
-                                inlineData: {
-                                    mimeType: "image/jpeg",
-                                    data: beforeBase64
+                                type: "text",
+                                text: prompt
+                            },
+                            {
+                                type: "text",
+                                text: "BEFORE PRODUCT IMAGE:"
+                            },
+                            {
+                                type: "image_url",
+                                image_url: {
+                                    url: `data:image/jpeg;base64,${beforeBase64}`
                                 }
                             },
-                            { text: "AFTER PRODUCT IMAGE:" },
                             {
-                                inlineData: {
-                                    mimeType: "image/jpeg",
-                                    data: afterBase64
+                                type: "text",
+                                text: "AFTER PRODUCT IMAGE:"
+                            },
+                            {
+                                type: "image_url",
+                                image_url: {
+                                    url: `data:image/jpeg;base64,${afterBase64}`
                                 }
                             }
                         ]
                     }
-                ]
-            });
-
-            const rawText = response.text || "";
-
-            if (!rawText.trim()) {
-                throw new Error(
-                    "Gemini returned an empty comparison result."
-                );
-            }
+                ],
+                true
+            );
 
             let result;
 
@@ -607,28 +657,14 @@ Return JSON only. No Markdown.
             });
 
         } catch (error) {
+
             console.error("Comparison error:", error);
 
-            const status = error.status || error.statusCode;
-
-            if (status === 429) {
-                return res.status(429).json({
-                    success: false,
-                    message: "Gemini API quota or rate limit reached. Please try again later."
-                });
-            }
-
-            if (status === 503) {
-                return res.status(503).json({
-                    success: false,
-                    message: "Gemini AI is temporarily busy after multiple attempts. Please try again later."
-                });
-            }
-
-            return res.status(500).json({
-                success: false,
-                message: error.message || "Image comparison failed."
-            });
+            return sendGroqError(
+                res,
+                error,
+                "Image comparison failed."
+            );
         }
     }
 );
@@ -636,7 +672,9 @@ Return JSON only. No Markdown.
 // -------------------- DELETE INSPECTION IMAGE --------------------
 
 app.delete("/api/inspection-image/:filename", async (req, res) => {
+
     try {
+
         const filename = req.params.filename;
 
         if (!/^[a-f0-9-]+\.jpg$/i.test(filename)) {
@@ -662,6 +700,7 @@ app.delete("/api/inspection-image/:filename", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Image deletion error:", error);
 
         return res.status(500).json({
@@ -674,7 +713,9 @@ app.delete("/api/inspection-image/:filename", async (req, res) => {
 // -------------------- AI QUALITY INSIGHTS --------------------
 
 app.post("/api/insights", async (req, res) => {
+
     try {
+
         const clientKey = getClientKey(req);
 
         if (
@@ -690,11 +731,8 @@ app.post("/api/insights", async (req, res) => {
             });
         }
 
-        if (!process.env.GEMINI_API_KEY) {
-            return res.status(500).json({
-                success: false,
-                message: "Gemini API key is missing."
-            });
+        if (!checkGroqKey(res)) {
+            return;
         }
 
         const history = req.body.history;
@@ -735,12 +773,12 @@ Return a clear, concise report using headings and bullet points.
 Do not invent statistics that cannot be calculated from the provided data.
 `;
 
-        const response = await generateContentWithRetry({
-            model: MODEL,
-            contents: prompt
-        });
-
-        const insights = response.text || "No insights generated.";
+        const insights = await generateGroqResponse([
+            {
+                role: "user",
+                content: prompt
+            }
+        ]);
 
         return res.json({
             success: true,
@@ -748,34 +786,21 @@ Do not invent statistics that cannot be calculated from the provided data.
         });
 
     } catch (error) {
+
         console.error("Insights error:", error);
 
-        const status = error.status || error.statusCode;
-
-        if (status === 429) {
-            return res.status(429).json({
-                success: false,
-                message: "Gemini API quota or rate limit reached. Please try again later."
-            });
-        }
-
-        if (status === 503) {
-            return res.status(503).json({
-                success: false,
-                message: "Gemini AI is temporarily busy after multiple attempts. Please try again later."
-            });
-        }
-
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Unable to generate insights."
-        });
+        return sendGroqError(
+            res,
+            error,
+            "Unable to generate insights."
+        );
     }
 });
 
 // -------------------- ERROR HANDLER --------------------
 
 app.use((error, req, res, next) => {
+
     console.error("Server error:", error);
 
     if (error instanceof multer.MulterError) {
@@ -799,4 +824,7 @@ app.listen(PORT, () => {
     console.log(
         `INSPECTRA AI server running at http://localhost:${PORT}`
     );
+
+    console.log(`AI Provider: Groq`);
+    console.log(`AI Model: ${MODEL}`);
 });
