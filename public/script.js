@@ -1,7 +1,7 @@
-
 // ==========================================
 // INSPECTRA AI - COMPLETE FRONTEND
 // PostgreSQL Accounts + AI Inspection
+// Profile Photo Upload + Preview + Delete
 // ==========================================
 
 const $ = id => document.getElementById(id);
@@ -47,6 +47,10 @@ let beforePreviewURL = null;
 let afterPreviewURL = null;
 
 let inspectionUsageDisplay = null;
+
+// Profile photo state
+let profilePhotoFile = null;
+let profilePhotoPreviewURL = null;
 
 // ==========================================
 // API HELPER
@@ -326,12 +330,186 @@ function hideAuthScreen() {
 }
 
 // ==========================================
+// PROFILE PHOTO FUNCTIONS
+// ==========================================
+
+function getProfileInitial() {
+    return (currentUser?.name || "U").trim().charAt(0).toUpperCase() || "U";
+}
+
+function updateProfileAvatar(photoURL = null) {
+    const image = $("profilePhotoImage");
+    const initials = $("profileAvatarInitials");
+
+    if (!image || !initials) return;
+
+    if (photoURL) {
+        image.src = photoURL;
+        image.style.display = "block";
+        initials.style.display = "none";
+
+        image.onerror = () => {
+            image.style.display = "none";
+            initials.style.display = "grid";
+        };
+    } else {
+        image.removeAttribute("src");
+        image.style.display = "none";
+        initials.style.display = "grid";
+    }
+}
+
+function resetProfilePhotoPreview() {
+    if (profilePhotoPreviewURL) {
+        URL.revokeObjectURL(profilePhotoPreviewURL);
+        profilePhotoPreviewURL = null;
+    }
+
+    profilePhotoFile = null;
+
+    const input = $("profilePhotoInput");
+    if (input) input.value = "";
+
+    const uploadButton = $("uploadProfilePhotoBtn");
+    if (uploadButton) uploadButton.disabled = true;
+
+    const messageElement = $("profilePhotoMessage");
+    if (messageElement) messageElement.textContent = "";
+}
+
+function handleProfilePhotoSelection(file) {
+    const messageElement = $("profilePhotoMessage");
+    const uploadButton = $("uploadProfilePhotoBtn");
+
+    if (!file) return;
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        messageElement.textContent = "Choose a JPG, PNG or WebP image.";
+        messageElement.style.color = "#ff6464";
+        $("profilePhotoInput").value = "";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        messageElement.textContent = "Profile photo must be smaller than 5 MB.";
+        messageElement.style.color = "#ff6464";
+        $("profilePhotoInput").value = "";
+        return;
+    }
+
+    if (profilePhotoPreviewURL) {
+        URL.revokeObjectURL(profilePhotoPreviewURL);
+    }
+
+    profilePhotoFile = file;
+    profilePhotoPreviewURL = URL.createObjectURL(file);
+
+    updateProfileAvatar(profilePhotoPreviewURL);
+
+    uploadButton.disabled = false;
+
+    messageElement.textContent = "Preview ready. Select Upload Photo to save it.";
+    messageElement.style.color = "#20c997";
+}
+
+async function uploadProfilePhoto() {
+    if (!profilePhotoFile) {
+        $("profilePhotoMessage").textContent = "Choose a photo first.";
+        return;
+    }
+
+    const button = $("uploadProfilePhotoBtn");
+    const messageElement = $("profilePhotoMessage");
+
+    const formData = new FormData();
+    formData.append("profilePhoto", profilePhotoFile);
+
+    button.disabled = true;
+    button.textContent = "Uploading...";
+
+    try {
+        const response = await fetch("/api/profile/photo", {
+            method: "POST",
+            credentials: "same-origin",
+            body: formData
+        });
+
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || "Profile photo upload failed.");
+        }
+
+        resetProfilePhotoPreview();
+
+        updateProfileAvatar(`/api/profile/photo?t=${Date.now()}`);
+
+        messageElement.textContent = "Profile photo saved successfully.";
+        messageElement.style.color = "#20c997";
+
+    } catch (error) {
+        messageElement.textContent = error.message;
+        messageElement.style.color = "#ff6464";
+        button.disabled = false;
+
+    } finally {
+        button.textContent = "Upload Photo";
+    }
+}
+
+async function deleteProfilePhoto() {
+    const button = $("deleteProfilePhotoBtn");
+    const messageElement = $("profilePhotoMessage");
+
+    if (!confirm("Remove your profile photo?")) return;
+
+    button.disabled = true;
+
+    try {
+        await api("/api/profile/photo", {
+            method: "DELETE"
+        });
+
+        resetProfilePhotoPreview();
+        updateProfileAvatar(null);
+
+        messageElement.textContent = "Profile photo removed. Your initials are displayed.";
+        messageElement.style.color = "#20c997";
+
+    } catch (error) {
+        messageElement.textContent = error.message;
+        messageElement.style.color = "#ff6464";
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function loadProfilePhoto() {
+    updateProfileAvatar(`/api/profile/photo?t=${Date.now()}`);
+}
+
+// ==========================================
 // PROFILE AND SETTINGS UI
 // ==========================================
 
 function renderProfile() {
     const page = $("profile");
     if (!page || !currentUser) return;
+
+    resetProfilePhotoPreview();
 
     page.innerHTML = `
         <div class="section-heading">
@@ -340,17 +518,90 @@ function renderProfile() {
         </div>
 
         <div class="profile-card" style="padding:22px">
-            <div class="profile-avatar"
-                style="width:75px;height:75px;border-radius:50%;
-                display:grid;place-items:center;background:#20c997;
-                color:#07111f;font-size:28px;font-weight:bold">
-                ${escapeHTML((currentUser.name || "U").charAt(0).toUpperCase())}
+
+            <div style="
+                display:flex;
+                flex-direction:column;
+                align-items:center;
+                text-align:center;
+                gap:12px;
+                margin-bottom:24px;
+            ">
+                <div style="
+                    width:110px;
+                    height:110px;
+                    border-radius:50%;
+                    overflow:hidden;
+                    position:relative;
+                    display:grid;
+                    place-items:center;
+                    background:#20c997;
+                    border:3px solid #20c997;
+                ">
+                    <div id="profileAvatarInitials" style="
+                        width:100%;
+                        height:100%;
+                        display:grid;
+                        place-items:center;
+                        background:#20c997;
+                        color:#07111f;
+                        font-size:42px;
+                        font-weight:bold;
+                    ">
+                        ${escapeHTML(getProfileInitial())}
+                    </div>
+
+                    <img id="profilePhotoImage"
+                        alt="Profile photo"
+                        style="
+                            width:100%;
+                            height:100%;
+                            object-fit:cover;
+                            position:absolute;
+                            inset:0;
+                            display:none;
+                        ">
+                </div>
+
+                <div>
+                    <h2 style="margin:5px 0">${escapeHTML(currentUser.name)}</h2>
+                    <p style="margin:5px 0">${escapeHTML(currentUser.email)}</p>
+                </div>
             </div>
 
-            <h2>${escapeHTML(currentUser.name)}</h2>
-            <p>${escapeHTML(currentUser.email)}</p>
+            <div style="
+                padding:18px;
+                border:1px solid rgba(32,201,151,.3);
+                border-radius:12px;
+                margin-bottom:22px;
+            ">
+                <h3>Profile Photo</h3>
+                <p>Upload a JPG, PNG or WebP image. Maximum size: 5 MB.</p>
+
+                <input
+                    id="profilePhotoInput"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style="display:block;width:100%;margin:12px 0"
+                >
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                    <button id="uploadProfilePhotoBtn" disabled>
+                        Upload Photo
+                    </button>
+
+                    <button id="deleteProfilePhotoBtn"
+                        style="background:#d9534f;color:white">
+                        Remove Photo
+                    </button>
+                </div>
+
+                <p id="profilePhotoMessage" style="margin-top:12px"></p>
+            </div>
 
             <hr>
+
+            <h3>Personal Information</h3>
 
             <label>Full Name</label>
             <input id="profileName" value="${escapeHTML(currentUser.name)}">
@@ -401,10 +652,19 @@ function renderProfile() {
         </div>
     `;
 
+    $("profilePhotoInput").addEventListener("change", event => {
+        handleProfilePhotoSelection(event.target.files?.[0]);
+    });
+
+    $("uploadProfilePhotoBtn").addEventListener("click", uploadProfilePhoto);
+    $("deleteProfilePhotoBtn").addEventListener("click", deleteProfilePhoto);
+
     $("saveProfileBtn").addEventListener("click", saveProfile);
     $("changePasswordBtn").addEventListener("click", changePassword);
     $("logoutBtn").addEventListener("click", logout);
     $("deleteAccountBtn").addEventListener("click", deleteAccount);
+
+    loadProfilePhoto();
 }
 
 function renderSettings() {
@@ -463,6 +723,10 @@ function renderSettings() {
     $("clearHistoryBtn").addEventListener("click", clearAllHistory);
 }
 
+// ==========================================
+// PROFILE ACTIONS
+// ==========================================
+
 async function saveProfile() {
     const messageElement = $("profileMessage");
 
@@ -474,8 +738,12 @@ async function saveProfile() {
         }));
 
         currentUser = data.user;
-        messageElement.textContent = "Profile updated successfully.";
         renderProfile();
+
+        const updatedMessage = $("profileMessage");
+        if (updatedMessage) {
+            updatedMessage.textContent = "Profile updated successfully.";
+        }
 
     } catch (error) {
         messageElement.textContent = error.message;
@@ -511,6 +779,8 @@ async function logout() {
     latestRecord = null;
     latestInspection = null;
 
+    resetProfilePhotoPreview();
+
     showAuthScreen();
     showAuthForm("login");
 }
@@ -536,6 +806,8 @@ async function deleteAccount() {
 
         currentUser = null;
         inspectionHistory = [];
+        resetProfilePhotoPreview();
+
         alert("Your account has been deleted.");
         showAuthScreen();
         showAuthForm("signup");
@@ -1317,7 +1589,6 @@ generateInsightsBtn?.addEventListener("click", async () => {
     if (insightsResults) insightsResults.textContent = "Generating AI quality insights...";
 
     try {
-        // Backend loads the logged-in user's history directly.
         const data = await api("/api/insights", {
             method: "POST",
             headers: { "Content-Type": "application/json" },

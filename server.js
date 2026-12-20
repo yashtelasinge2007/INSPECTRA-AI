@@ -28,12 +28,9 @@ if (!process.env.DATABASE_URL) {
 
 // -------------------- DATABASE --------------------
 
-// SSL enabled for Render PostgreSQL connections.
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: {
-        rejectUnauthorized: false
-    },
+    ssl: { rejectUnauthorized: false },
     max: 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000
@@ -85,16 +82,21 @@ async function initializeDatabase() {
         ON sessions(user_id);
     `);
 
-    // Upgrade existing databases without deleting existing records.
+    // Add columns safely to existing databases.
     await pool.query(`
         ALTER TABLE inspections
         ADD COLUMN IF NOT EXISTS defect_locations JSONB
         DEFAULT '[]'::jsonb;
     `);
 
+    // Profile photos are stored in PostgreSQL, not Render's temporary disk.
     await pool.query(`
-        DELETE FROM sessions WHERE expires_at < NOW()
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS profile_photo BYTEA,
+        ADD COLUMN IF NOT EXISTS profile_photo_mime VARCHAR(50);
     `);
+
+    await pool.query("DELETE FROM sessions WHERE expires_at < NOW()");
 
     console.log("PostgreSQL database initialized.");
 }
@@ -122,7 +124,6 @@ app.use(cors({
 
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
-
 app.use(express.static(path.join(__dirname, "public")));
 
 // -------------------- REQUEST COOLDOWNS --------------------
@@ -140,14 +141,31 @@ const COMPARISON_COOLDOWN = 15000;
 
 const upload = multer({
     storage: multer.memoryStorage(),
-    limits: {
-        fileSize: 10 * 1024 * 1024
-    },
+    limits: { fileSize: 10 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         if (file.mimetype && file.mimetype.startsWith("image/")) {
             cb(null, true);
         } else {
-            cb(null, false);
+            cb(new Error("Please upload a valid image."));
+        }
+    }
+});
+
+// Profile photo upload: maximum 5 MB.
+const profilePhotoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (allowedTypes.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error("Profile photo must be JPG, PNG, or WebP."));
         }
     }
 });
@@ -333,15 +351,10 @@ async function requireAuth(req, res, next) {
 
 function getDailyInspectionUsage(clientKey) {
     const today = new Date().toISOString().slice(0, 10);
-
     let record = dailyInspectionRequests.get(clientKey);
 
     if (!record || record.date !== today) {
-        record = {
-            date: today,
-            count: 0
-        };
-
+        record = { date: today, count: 0 };
         dailyInspectionRequests.set(clientKey, record);
     }
 
@@ -352,10 +365,7 @@ function reserveDailyInspection(clientKey) {
     const usage = getDailyInspectionUsage(clientKey);
 
     if (usage.count >= DAILY_INSPECTION_LIMIT) {
-        return {
-            allowed: false,
-            remaining: 0
-        };
+        return { allowed: false, remaining: 0 };
     }
 
     usage.count++;
@@ -377,9 +387,7 @@ async function generateGroqResponse(messages, jsonMode = false) {
     };
 
     if (jsonMode) {
-        request.response_format = {
-            type: "json_object"
-        };
+        request.response_format = { type: "json_object" };
     }
 
     const response = await groq.chat.completions.create(request);
@@ -745,6 +753,145 @@ app.patch("/api/profile", requireAuth, async (req, res) => {
     }
 });
 
+// ==================================================
+// PROFILE PHOTO ROUTES
+// ==================================================
+
+// -------------------- GET PROFILE PHOTO --------------------
+
+app.get("/api/profile/photo", requireAuth, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT profile_photo, profile_photo_mime
+             FROM users
+             WHERE id = $1`,
+            [req.user.id]
+        );
+
+        if (
+            result.rows.length === 0 ||
+            !result.rows[0].profile_photo
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: "No profile photo found."
+            });
+        }
+
+        res.setHeader(
+            "Content-Type",
+            result.rows[0].profile_photo_mime || "image/jpeg"
+        );
+
+        res.setHeader("Cache-Control", "private, no-store");
+
+        return res.send(result.rows[0].profile_photo);
+
+    } catch (error) {
+        console.error("Profile photo retrieval error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load profile photo."
+        });
+    }
+});
+
+// -------------------- UPLOAD OR REPLACE PROFILE PHOTO --------------------
+
+app.post(
+    "/api/profile/photo",
+    requireAuth,
+    profilePhotoUpload.single("profilePhoto"),
+    async (req, res) => {
+        try {
+            if (!req.file) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please select a profile photo."
+                });
+            }
+
+            // Validate the actual image format, not only its filename or MIME type.
+            const metadata = await sharp(req.file.buffer).metadata();
+
+            const allowedFormats = ["jpeg", "png", "webp"];
+
+            if (!allowedFormats.includes(metadata.format)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Only JPG, PNG, and WebP images are allowed."
+                });
+            }
+
+            // Convert and optimize every accepted image to JPEG.
+            const optimizedPhoto = await sharp(req.file.buffer)
+                .rotate()
+                .resize(512, 512, {
+                    fit: "cover",
+                    position: "centre"
+                })
+                .jpeg({ quality: 85 })
+                .toBuffer();
+
+            await pool.query(
+                `UPDATE users
+                 SET profile_photo = $1,
+                     profile_photo_mime = $2
+                 WHERE id = $3`,
+                [optimizedPhoto, "image/jpeg", req.user.id]
+            );
+
+            return res.json({
+                success: true,
+                message: "Profile photo uploaded successfully."
+            });
+
+        } catch (error) {
+            console.error("Profile photo upload error:", error);
+
+            if (error.message && error.message.includes("Input buffer")) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The selected file is not a valid image."
+                });
+            }
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to upload profile photo."
+            });
+        }
+    }
+);
+
+// -------------------- DELETE PROFILE PHOTO --------------------
+
+app.delete("/api/profile/photo", requireAuth, async (req, res) => {
+    try {
+        await pool.query(
+            `UPDATE users
+             SET profile_photo = NULL,
+                 profile_photo_mime = NULL
+             WHERE id = $1`,
+            [req.user.id]
+        );
+
+        return res.json({
+            success: true,
+            message: "Profile photo deleted successfully."
+        });
+
+    } catch (error) {
+        console.error("Profile photo deletion error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to delete profile photo."
+        });
+    }
+});
+
 // -------------------- CHANGE PASSWORD --------------------
 
 app.post("/api/profile/change-password", requireAuth, async (req, res) => {
@@ -894,8 +1041,6 @@ app.delete("/api/profile/account", requireAuth, async (req, res) => {
 // ==================================================
 // PRIVATE INSPECTION HISTORY
 // ==================================================
-
-// -------------------- GET HISTORY --------------------
 
 app.get("/api/history", requireAuth, async (req, res) => {
     try {
@@ -1568,11 +1713,17 @@ app.use((error, req, res, next) => {
     console.error("Server error:", error);
 
     if (error instanceof multer.MulterError) {
+        let message = error.message;
+
+        if (error.code === "LIMIT_FILE_SIZE") {
+            message = req.path === "/api/profile/photo"
+                ? "Profile photo must be smaller than 5 MB."
+                : "Image must be smaller than 10 MB.";
+        }
+
         return res.status(400).json({
             success: false,
-            message: error.code === "LIMIT_FILE_SIZE"
-                ? "Image must be smaller than 10 MB."
-                : error.message
+            message
         });
     }
 
