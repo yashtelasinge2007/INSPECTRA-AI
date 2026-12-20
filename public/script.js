@@ -1,9 +1,12 @@
 
 // ==========================================
-// INSPECTRA AI - COMPLETE FRONTEND
+// INSPECTRA AI - COMPLETE UPDATED FRONTEND
 // ==========================================
 
+// ==========================================
 // HTML ELEMENTS
+// ==========================================
+
 const imageInput = document.getElementById("imageInput");
 const preview = document.getElementById("preview");
 const previewPlaceholder = document.getElementById("previewPlaceholder");
@@ -30,7 +33,10 @@ const historyList = document.getElementById("historyList");
 const historySearch = document.getElementById("historySearch");
 const historyFilter = document.getElementById("historyFilter");
 
-// STATE
+// ==========================================
+// APPLICATION STATE
+// ==========================================
+
 let selectedImage = null;
 let previewURL = null;
 let latestRecord = null;
@@ -129,7 +135,7 @@ function renderDefectVisual(inspection, imageUrl) {
         !defectOverlay ||
         !defectList
     ) {
-        console.warn("Defect visualisation elements not found in HTML.");
+        console.warn("Defect visualisation elements not found.");
         return;
     }
 
@@ -148,7 +154,6 @@ function renderDefectVisual(inspection, imageUrl) {
         defectList.textContent =
             "No confidently located defects were identified. " +
             "Please manually review the inspection findings.";
-
         return;
     }
 
@@ -163,11 +168,9 @@ function renderDefectVisual(inspection, imageUrl) {
             return;
         }
 
-        // Backend format: [ymin, xmin, ymax, xmax]
         const [ymin, xmin, ymax, xmax] =
             item.box_2d.map(Number);
 
-        // Validate coordinates
         if (
             ![ymin, xmin, ymax, xmax].every(Number.isFinite) ||
             ymin < 0 || xmin < 0 ||
@@ -179,7 +182,6 @@ function renderDefectVisual(inspection, imageUrl) {
 
         const label = String(item.label || `Defect ${index + 1}`);
 
-        // DRAW RECTANGLE
         const rectangle = document.createElementNS(
             svgNamespace,
             "rect"
@@ -193,7 +195,6 @@ function renderDefectVisual(inspection, imageUrl) {
 
         defectOverlay.appendChild(rectangle);
 
-        // DRAW LABEL
         const text = document.createElementNS(
             svgNamespace,
             "text"
@@ -206,7 +207,6 @@ function renderDefectVisual(inspection, imageUrl) {
 
         defectOverlay.appendChild(text);
 
-        // ADD DEFECT TO LIST
         const listItem = document.createElement("div");
         listItem.className = "defect-item";
 
@@ -280,24 +280,102 @@ if (imageInput) {
 }
 
 // ==========================================
-// DASHBOARD STATISTICS
+// UPDATED DASHBOARD STATISTICS
 // ==========================================
 
 function updateDashboard() {
     const totalElement = document.getElementById("total");
     const defectsElement = document.getElementById("defects");
 
+    const passedElement = document.getElementById("dashboardPassed");
+    const failedElement = document.getElementById("dashboardFailed");
+    const pendingElement = document.getElementById("dashboardPending");
+
+    const recentActivity = document.getElementById(
+        "dashboardRecentActivity"
+    );
+
+    const total = inspectionHistory.length;
+
+    const passed = inspectionHistory.filter(item =>
+        String(item.condition || "").toLowerCase() === "pass"
+    ).length;
+
+    const failed = inspectionHistory.filter(item =>
+        String(item.condition || "").toLowerCase() === "fail"
+    ).length;
+
+    const pending = inspectionHistory.filter(item =>
+        item.reviewed !== true
+    ).length;
+
+    const defectCount = inspectionHistory.filter(item =>
+        item.defects_found === true ||
+        (Array.isArray(item.defects) && item.defects.length > 0)
+    ).length;
+
     if (totalElement) {
-        totalElement.textContent = inspectionHistory.length;
+        totalElement.textContent = total;
     }
 
     if (defectsElement) {
-        const defectCount = inspectionHistory.filter(item =>
-            item.defects_found === true ||
-            (Array.isArray(item.defects) && item.defects.length > 0)
-        ).length;
-
         defectsElement.textContent = defectCount;
+    }
+
+    if (passedElement) {
+        passedElement.textContent = passed;
+    }
+
+    if (failedElement) {
+        failedElement.textContent = failed;
+    }
+
+    if (pendingElement) {
+        pendingElement.textContent = pending;
+    }
+
+    // RECENT INSPECTION ACTIVITY
+
+    if (recentActivity) {
+        const recentRecords = inspectionHistory.slice(0, 5);
+
+        if (recentRecords.length === 0) {
+            recentActivity.innerHTML = `
+                <div class="empty-activity">
+                    No inspections yet.
+                    Start your first AI inspection!
+                </div>
+            `;
+        } else {
+            recentActivity.innerHTML = recentRecords.map(item => {
+                const condition = String(item.condition || "Review");
+
+                const statusClass =
+                    condition.toLowerCase() === "pass"
+                        ? "status-pass"
+                        : condition.toLowerCase() === "fail"
+                            ? "status-fail"
+                            : "status-review";
+
+                return `
+                    <div class="activity-item">
+                        <div>
+                            <strong>
+                                ${escapeHTML(item.product || "Unknown Product")}
+                            </strong>
+
+                            <small>
+                                ${escapeHTML(item.date || "Date unavailable")}
+                            </small>
+                        </div>
+
+                        <span class="activity-status ${statusClass}">
+                            ${escapeHTML(condition)}
+                        </span>
+                    </div>
+                `;
+            }).join("");
+        }
     }
 }
 
@@ -816,7 +894,6 @@ function showInspectionResult(inspection, imageUrl = null) {
         results.style.display = "block";
     }
 
-    // NEW: DRAW DEFECT BOXES ON PRODUCT IMAGE
     renderDefectVisual(inspection, imageUrl);
 
     if (downloadReportBtn) {
@@ -847,7 +924,7 @@ if (inspectBtn) {
         clearDefectVisual();
 
         showMessage(
-            "Gemini AI is inspecting your product...",
+            "AI is inspecting your product...",
             "#20c997"
         );
 
@@ -1166,11 +1243,21 @@ let afterImageFile = null;
 let beforePreviewURL = null;
 let afterPreviewURL = null;
 
+// ==========================================
+// COMPARISON BUTTON
+// ==========================================
+
 function updateCompareButton() {
     if (compareImagesBtn) {
-        compareImagesBtn.disabled = !(beforeImageFile && afterImageFile);
+        compareImagesBtn.disabled = !(
+            beforeImageFile && afterImageFile
+        );
     }
 }
+
+// ==========================================
+// COMPARISON IMAGE PREVIEW
+// ==========================================
 
 function handleComparisonImage(file, type) {
     if (!file) return;
@@ -1194,9 +1281,14 @@ function handleComparisonImage(file, type) {
 
         beforePreviewURL = URL.createObjectURL(file);
 
-        beforeImagePreview.src = beforePreviewURL;
-        beforeImagePreview.style.display = "block";
-        beforePlaceholder.style.display = "none";
+        if (beforeImagePreview) {
+            beforeImagePreview.src = beforePreviewURL;
+            beforeImagePreview.style.display = "block";
+        }
+
+        if (beforePlaceholder) {
+            beforePlaceholder.style.display = "none";
+        }
 
     } else {
         afterImageFile = file;
@@ -1207,9 +1299,14 @@ function handleComparisonImage(file, type) {
 
         afterPreviewURL = URL.createObjectURL(file);
 
-        afterImagePreview.src = afterPreviewURL;
-        afterImagePreview.style.display = "block";
-        afterPlaceholder.style.display = "none";
+        if (afterImagePreview) {
+            afterImagePreview.src = afterPreviewURL;
+            afterImagePreview.style.display = "block";
+        }
+
+        if (afterPlaceholder) {
+            afterPlaceholder.style.display = "none";
+        }
     }
 
     if (comparisonMessage) {
@@ -1234,6 +1331,10 @@ if (afterImageInput) {
         handleComparisonImage(this.files[0], "after");
     });
 }
+
+// ==========================================
+// DISPLAY COMPARISON REPORT
+// ==========================================
 
 function displayComparisonReport(comparison) {
     if (!comparisonReport || !comparisonResults) return;
@@ -1276,16 +1377,22 @@ function displayComparisonReport(comparison) {
 
     if (comparison.humanReviewRequired === true) {
         const warning = document.createElement("p");
+
         warning.textContent =
             "Human verification is required before making a final quality decision.";
 
         warning.style.color = "#ff6464";
+
         comparisonReport.appendChild(warning);
     }
 
     comparisonResults.style.display = "block";
     comparisonResults.scrollIntoView({ behavior: "smooth" });
 }
+
+// ==========================================
+// RUN AI COMPARISON
+// ==========================================
 
 if (compareImagesBtn) {
     compareImagesBtn.addEventListener("click", async function () {
@@ -1303,7 +1410,7 @@ if (compareImagesBtn) {
 
         if (comparisonMessage) {
             comparisonMessage.textContent =
-                "Gemini AI is comparing both product images...";
+                "AI is comparing both product images...";
         }
 
         if (comparisonResults) {
