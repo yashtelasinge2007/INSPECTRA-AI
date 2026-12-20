@@ -8,6 +8,7 @@
 
 <link rel="stylesheet" href="/style.css">
 <link rel="manifest" href="/manifest.json">
+
 <meta name="theme-color" content="#080f1e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +33,136 @@ body {
     background: var(--bg);
     color: var(--text);
 }
+
+/* =================================
+   INSPECTRA AI OPENING SPLASH SCREEN
+================================= */
+
+#inspectraSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+    background: radial-gradient(
+        circle at center,
+        #102b49 0%,
+        #080f1e 65%
+    );
+    color: #edf5ff;
+    transition: opacity .7s ease, visibility .7s ease;
+}
+
+#inspectraSplash.splash-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.splash-logo {
+    width: 105px;
+    height: 105px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 25px;
+    border: 2px solid #00e5ff;
+    border-radius: 28px;
+    background: rgba(0,229,255,.08);
+    box-shadow:
+        0 0 20px rgba(0,229,255,.3),
+        0 0 55px rgba(0,229,255,.15);
+    animation: splashGlow 2s infinite alternate;
+}
+
+.splash-logo svg {
+    width: 65px;
+    height: 65px;
+}
+
+.splash-title {
+    font-size: clamp(30px,7vw,48px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    margin: 0;
+}
+
+.splash-title span {
+    color: #00e5ff;
+}
+
+.splash-tagline {
+    color: #9aabc3;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-top: 13px;
+}
+
+.splash-divider {
+    width: 90px;
+    height: 2px;
+    background: #00e5ff;
+    margin: 28px auto;
+    box-shadow: 0 0 12px #00e5ff;
+}
+
+.splash-publisher {
+    color: #edf5ff;
+    font-size: 15px;
+    letter-spacing: 1px;
+}
+
+.splash-publisher strong {
+    color: #00e5ff;
+}
+
+.splash-loading {
+    margin-top: 35px;
+    width: 145px;
+    height: 3px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255,255,255,.12);
+}
+
+.splash-loading-bar {
+    height: 100%;
+    width: 40%;
+    background: #00e5ff;
+    box-shadow: 0 0 12px #00e5ff;
+    animation: splashLoading 2.5s ease-in-out infinite;
+}
+
+@keyframes splashGlow {
+    from {
+        transform: scale(1);
+        box-shadow: 0 0 15px rgba(0,229,255,.2);
+    }
+    to {
+        transform: scale(1.05);
+        box-shadow: 0 0 45px rgba(0,229,255,.45);
+    }
+}
+
+@keyframes splashLoading {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(350%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #inspectraSplash *,
+    #inspectraSplash {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* =================================
+   DASHBOARD
+================================= */
 
 .dashboard-welcome {
     position: relative;
@@ -320,7 +451,6 @@ body {
 }
 
 @media(max-width:768px) {
-
     .dashboard-lower-grid {
         grid-template-columns: 1fr;
     }
@@ -400,6 +530,58 @@ body {
 </head>
 
 <body>
+
+<!-- =================================
+     INSPECTRA AI OPENING SCREEN
+================================= -->
+
+<div id="inspectraSplash" role="status" aria-label="INSPECTRA AI loading">
+
+    <div class="splash-logo">
+
+        <svg viewBox="0 0 100 100" fill="none"
+             xmlns="http://www.w3.org/2000/svg">
+
+            <path d="M50 5 L88 20 V48
+                     C88 71 72 88 50 96
+                     C28 88 12 71 12 48
+                     V20 Z"
+                  stroke="#00e5ff"
+                  stroke-width="5"
+                  stroke-linejoin="round"/>
+
+            <path d="M20 50 Q50 20 80 50
+                     Q50 80 20 50Z"
+                  stroke="#00e5ff"
+                  stroke-width="4"/>
+
+            <circle cx="50" cy="50" r="10"
+                    fill="#00e5ff"/>
+        </svg>
+
+    </div>
+
+    <h1 class="splash-title">
+        INSPECTRA <span>AI</span>
+    </h1>
+
+    <p class="splash-tagline">
+        AI-POWERED QUALITY INTELLIGENCE
+    </p>
+
+    <div class="splash-divider"></div>
+
+    <p class="splash-publisher">
+        Published by <strong>Yash Telasinge</strong>
+    </p>
+
+    <div class="splash-loading">
+        <div class="splash-loading-bar"></div>
+    </div>
+
+</div>
+
+<!-- MAIN APPLICATION -->
 
 <div class="app-layout">
 
@@ -849,6 +1031,7 @@ body {
 <footer class="app-footer">
     <p>INSPECTRA AI © 2026</p>
     <p>AI-Powered Quality Intelligence Platform</p>
+    <p>Published by Yash Telasinge</p>
 </footer>
 
 </main>
@@ -959,7 +1142,6 @@ function navigateToPage(pageId) {
         updateAnalytics();
     }
 
-    // Close More menu after page navigation
     const moreMenu = document.getElementById("mobileMoreMenu");
     const moreButton = document.getElementById("mobileMoreBtn");
 
@@ -1047,6 +1229,29 @@ if (resetHistoryBtn) {
 <!-- MAIN APPLICATION JAVASCRIPT -->
 
 <script src="/script.js"></script>
+
+<!-- OPENING SCREEN CONTROL -->
+
+<script>
+window.addEventListener("load", function () {
+
+    const splash = document.getElementById("inspectraSplash");
+
+    if (!splash) return;
+
+    setTimeout(function () {
+
+        splash.classList.add("splash-hidden");
+        splash.setAttribute("aria-hidden", "true");
+
+        setTimeout(function () {
+            splash.remove();
+        }, 800);
+
+    }, 2600);
+
+});
+</script>
 
 <!-- SERVICE WORKER -->
 
