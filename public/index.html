@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>INSPECTRA AI | Quality Intelligence Platform</title>
 
 <link rel="stylesheet" href="/style.css">
@@ -13,30 +14,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="INSPECTRA AI">
+
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
-:root {
-    --cyan: #00e5ff;
-    --blue: #087cff;
-    --bg: #080f1e;
-    --panel: #111d32;
-    --text: #edf5ff;
-    --muted: #9aabc3;
-    --border: rgba(0,229,255,.16);
-}
 
-body {
-    background: var(--bg);
-    color: var(--text);
-}
-
-/* =================================
-   INSPECTRA AI OPENING SPLASH SCREEN
-================================= */
+/* =========================================
+   SPLASH SCREEN
+========================================= */
 
 #inspectraSplash {
     position: fixed;
@@ -48,11 +36,7 @@ body {
     flex-direction: column;
     text-align: center;
     padding: 20px;
-    background: radial-gradient(
-        circle at center,
-        #102b49 0%,
-        #080f1e 65%
-    );
+    background: radial-gradient(circle at center,#102b49 0%,#080f1e 65%);
     color: #edf5ff;
     transition: opacity .7s ease, visibility .7s ease;
 }
@@ -72,9 +56,7 @@ body {
     border: 2px solid #00e5ff;
     border-radius: 28px;
     background: rgba(0,229,255,.08);
-    box-shadow:
-        0 0 20px rgba(0,229,255,.3),
-        0 0 55px rgba(0,229,255,.15);
+    box-shadow: 0 0 20px rgba(0,229,255,.3),0 0 55px rgba(0,229,255,.15);
     animation: splashGlow 2s infinite alternate;
 }
 
@@ -137,14 +119,8 @@ body {
 }
 
 @keyframes splashGlow {
-    from {
-        transform: scale(1);
-        box-shadow: 0 0 15px rgba(0,229,255,.2);
-    }
-    to {
-        transform: scale(1.05);
-        box-shadow: 0 0 45px rgba(0,229,255,.45);
-    }
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
 }
 
 @keyframes splashLoading {
@@ -152,256 +128,9 @@ body {
     to { transform: translateX(350%); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    #inspectraSplash *,
-    #inspectraSplash {
-        animation: none !important;
-        transition: none !important;
-    }
-}
-
-/* =================================
-   DASHBOARD
-================================= */
-
-.dashboard-welcome {
-    position: relative;
-    overflow: hidden;
-    padding: 32px;
-    margin-bottom: 25px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    background: linear-gradient(120deg,#102a4b,#102039 65%,#092c43);
-}
-
-.dashboard-welcome h1 {
-    font-size: clamp(25px,4vw,36px);
-    margin: 0 0 12px;
-}
-
-.dashboard-welcome p {
-    color: #b6c9df;
-    max-width: 650px;
-    line-height: 1.7;
-}
-
-.welcome-tag {
-    display: inline-block;
-    color: var(--cyan);
-    background: rgba(0,229,255,.1);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 7px 13px;
-    font-size: 12px;
-    margin-bottom: 15px;
-}
-
-.dashboard-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(4,minmax(0,1fr));
-    gap: 16px;
-    margin-bottom: 25px;
-}
-
-.dashboard-stat {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 21px;
-    min-width: 0;
-    transition: transform .2s,border-color .2s;
-}
-
-.dashboard-stat:hover {
-    transform: translateY(-4px);
-    border-color: var(--cyan);
-}
-
-.stat-icon {
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    background: rgba(0,229,255,.1);
-    color: var(--cyan);
-    font-size: 21px;
-    margin-bottom: 15px;
-}
-
-.dashboard-stat h3 {
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 500;
-    margin: 0 0 10px;
-}
-
-.dashboard-stat h1 {
-    font-size: 31px;
-    margin: 0;
-}
-
-.stat-description {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 9px;
-}
-
-.dashboard-lower-grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 20px;
-    margin-bottom: 25px;
-}
-
-.dashboard-panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 17px;
-    padding: 22px;
-    min-width: 0;
-}
-
-.dashboard-panel h2 {
-    font-size: 18px;
-    margin: 0 0 8px;
-}
-
-.dashboard-panel > p {
-    color: var(--muted);
-    font-size: 13px;
-    margin-bottom: 20px;
-}
-
-.quick-action-list {
-    display: grid;
-    gap: 12px;
-}
-
-.quick-action {
-    width: 100%;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 15px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: rgba(255,255,255,.025);
-    color: var(--text);
-    cursor: pointer;
-    transition: .2s;
-}
-
-.quick-action:hover {
-    background: rgba(0,229,255,.09);
-    border-color: var(--cyan);
-}
-
-.quick-action-icon {
-    font-size: 23px;
-    color: var(--cyan);
-}
-
-.quick-action strong {
-    display: block;
-    margin-bottom: 4px;
-}
-
-.quick-action small {
-    color: var(--muted);
-}
-
-.activity-list {
-    display: grid;
-    gap: 12px;
-}
-
-.activity-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px;
-    border-radius: 10px;
-    background: rgba(255,255,255,.025);
-    border: 1px solid rgba(255,255,255,.05);
-}
-
-.activity-item strong {
-    font-size: 13px;
-}
-
-.activity-item small {
-    display: block;
-    color: var(--muted);
-    margin-top: 5px;
-    font-size: 11px;
-}
-
-.activity-status {
-    font-size: 11px;
-    padding: 5px 9px;
-    border-radius: 20px;
-    white-space: nowrap;
-}
-
-.status-pass {
-    color: #35df9a;
-    background: rgba(53,223,154,.1);
-}
-
-.status-fail {
-    color: #ff7373;
-    background: rgba(255,90,90,.1);
-}
-
-.status-review {
-    color: #ffc66d;
-    background: rgba(255,198,109,.1);
-}
-
-.empty-activity {
-    color: var(--muted);
-    padding: 20px 5px;
-    text-align: center;
-    font-size: 13px;
-}
-
-.dashboard-feature-grid {
-    display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
-    gap: 15px;
-    margin-bottom: 25px;
-}
-
-.dashboard-feature {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 20px;
-}
-
-.dashboard-feature span {
-    font-size: 24px;
-}
-
-.dashboard-feature h3 {
-    font-size: 15px;
-    margin: 12px 0 8px;
-}
-
-.dashboard-feature p {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-/* MOBILE NAVIGATION */
-
-.mobile-bottom-nav {
-    display: none;
-}
+/* =========================================
+   MOBILE MORE MENU
+========================================= */
 
 .mobile-more-container {
     position: relative;
@@ -442,34 +171,15 @@ body {
     background: rgba(0,229,255,.12);
 }
 
-/* RESPONSIVE DESIGN */
+/* =========================================
+   MOBILE NAVIGATION
+========================================= */
 
-@media(max-width:1000px) {
-    .dashboard-stat-grid {
-        grid-template-columns: repeat(2,minmax(0,1fr));
-    }
+.mobile-bottom-nav {
+    display: none;
 }
 
 @media(max-width:768px) {
-    .dashboard-lower-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .dashboard-feature-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .dashboard-welcome {
-        padding: 22px;
-    }
-
-    .dashboard-stat {
-        padding: 15px;
-    }
-
-    .dashboard-stat h1 {
-        font-size: 25px;
-    }
 
     .mobile-bottom-nav {
         position: fixed !important;
@@ -526,39 +236,39 @@ body {
         display: none !important;
     }
 }
+
+@media(prefers-reduced-motion:reduce) {
+    #inspectraSplash *,
+    #inspectraSplash,
+    .ai-orbit {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
 </style>
 </head>
 
 <body>
 
-<!-- =================================
-     INSPECTRA AI OPENING SCREEN
-================================= -->
+<!-- =========================================
+     OPENING SCREEN
+========================================= -->
 
 <div id="inspectraSplash" role="status" aria-label="INSPECTRA AI loading">
 
     <div class="splash-logo">
-
         <svg viewBox="0 0 100 100" fill="none"
              xmlns="http://www.w3.org/2000/svg">
 
-            <path d="M50 5 L88 20 V48
-                     C88 71 72 88 50 96
-                     C28 88 12 71 12 48
-                     V20 Z"
-                  stroke="#00e5ff"
-                  stroke-width="5"
-                  stroke-linejoin="round"/>
+            <path d="M50 5 L88 20 V48 C88 71 72 88 50 96 C28 88 12 71 12 48 V20 Z"
+                  stroke="#00e5ff" stroke-width="5" stroke-linejoin="round"/>
 
-            <path d="M20 50 Q50 20 80 50
-                     Q50 80 20 50Z"
-                  stroke="#00e5ff"
-                  stroke-width="4"/>
+            <path d="M20 50 Q50 20 80 50 Q50 80 20 50Z"
+                  stroke="#00e5ff" stroke-width="4"/>
 
-            <circle cx="50" cy="50" r="10"
-                    fill="#00e5ff"/>
+            <circle cx="50" cy="50" r="10" fill="#00e5ff"/>
         </svg>
-
     </div>
 
     <h1 class="splash-title">
@@ -581,7 +291,9 @@ body {
 
 </div>
 
-<!-- MAIN APPLICATION -->
+<!-- =========================================
+     MAIN APPLICATION
+========================================= -->
 
 <div class="app-layout">
 
@@ -593,6 +305,7 @@ body {
     </div>
 
     <nav class="sidebar-nav">
+
         <button class="nav-link active" data-page="dashboard">Dashboard</button>
         <button class="nav-link" data-page="inspection">AI Inspection</button>
         <button class="nav-link" data-page="comparison">Before &amp; After</button>
@@ -600,6 +313,7 @@ body {
         <button class="nav-link" data-page="history">Inspection History</button>
         <button class="nav-link" data-page="profile">Profile</button>
         <button class="nav-link" data-page="settings">Settings</button>
+
     </nav>
 
     <div class="sidebar-footer">
@@ -612,6 +326,7 @@ body {
 <main class="main-content">
 
 <header class="top-header">
+
     <div>
         <h2 id="pageTitle">Dashboard</h2>
         <p>AI-powered product quality intelligence</p>
@@ -621,113 +336,278 @@ body {
         <span class="status-dot"></span>
         SYSTEM ONLINE
     </div>
+
 </header>
 
-<!-- DASHBOARD -->
+<!-- =========================================
+     PREMIUM DASHBOARD
+========================================= -->
 
 <section id="dashboard" class="page-section app-page-visible">
 
     <div class="dashboard-welcome">
-        <div class="welcome-tag">✦ INTELLIGENT QUALITY MONITORING</div>
 
-        <h1>Welcome to INSPECTRA AI</h1>
+        <div class="welcome-tag">
+            ✦ AI QUALITY INTELLIGENCE PLATFORM
+        </div>
 
-        <p>
-            Your intelligent product quality inspection platform.
-            Detect visible defects, analyse product conditions,
-            compare improvements and monitor quality performance
-            using AI-powered visual intelligence.
-        </p>
+        <div class="dashboard-hero-content">
+
+            <div>
+
+                <h1>Intelligent Quality.<br>Smarter Decisions.</h1>
+
+                <p>
+                    Welcome to INSPECTRA AI. Analyse product images,
+                    identify visible defects, compare product conditions
+                    and monitor quality performance with AI-powered
+                    visual inspection.
+                </p>
+
+                <div class="dashboard-hero-actions">
+
+                    <button type="button"
+                        class="dashboard-primary-action"
+                        onclick="navigateToPage('inspection')">
+                        ◎ Start New Inspection
+                    </button>
+
+                    <button type="button"
+                        class="dashboard-secondary-action"
+                        onclick="navigateToPage('analytics')">
+                        View Analytics →
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="dashboard-ai-visual">
+
+                <div class="ai-orbit orbit-one"></div>
+                <div class="ai-orbit orbit-two"></div>
+
+                <div class="ai-core">
+                    <span>AI</span>
+                    <small>ENGINE</small>
+                </div>
+
+                <div class="ai-visual-caption">
+                    <span class="ai-live-dot"></span>
+                    INTELLIGENCE ACTIVE
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-hero-footer">
+            <span>◈ Visual Defect Analysis</span>
+            <span>◈ Intelligent Reporting</span>
+            <span>◈ Quality Monitoring</span>
+        </div>
+
+    </div>
+
+    <!-- PERFORMANCE OVERVIEW -->
+
+    <div class="dashboard-section-heading">
+
+        <div>
+            <span class="dashboard-eyebrow">PERFORMANCE OVERVIEW</span>
+            <h2>Inspection Summary</h2>
+            <p>Your product quality performance at a glance.</p>
+        </div>
+
+        <span class="dashboard-live-label">
+            <span class="ai-live-dot"></span>
+            LIVE DATA
+        </span>
+
     </div>
 
     <div class="dashboard-stat-grid">
 
-        <div class="dashboard-stat">
-            <div class="stat-icon">▣</div>
+        <div class="dashboard-stat stat-total">
+
+            <div class="stat-top">
+                <div class="stat-icon">▣</div>
+                <span class="stat-indicator">TOTAL</span>
+            </div>
+
             <h3>Total Inspections</h3>
             <h1 id="total">0</h1>
-            <p class="stat-description">Total products inspected</p>
+            <p class="stat-description">Products inspected</p>
+
         </div>
 
-        <div class="dashboard-stat">
-            <div class="stat-icon">✓</div>
+        <div class="dashboard-stat stat-passed">
+
+            <div class="stat-top">
+                <div class="stat-icon">✓</div>
+                <span class="stat-indicator">PASS</span>
+            </div>
+
             <h3>Passed Products</h3>
             <h1 id="dashboardPassed">0</h1>
             <p class="stat-description">Products marked as Pass</p>
+
         </div>
 
-        <div class="dashboard-stat">
-            <div class="stat-icon">✕</div>
+        <div class="dashboard-stat stat-failed">
+
+            <div class="stat-top">
+                <div class="stat-icon">✕</div>
+                <span class="stat-indicator">FAIL</span>
+            </div>
+
             <h3>Failed Products</h3>
             <h1 id="dashboardFailed">0</h1>
             <p class="stat-description">Products marked as Fail</p>
+
         </div>
 
-        <div class="dashboard-stat">
-            <div class="stat-icon">◷</div>
+        <div class="dashboard-stat stat-pending">
+
+            <div class="stat-top">
+                <div class="stat-icon">◷</div>
+                <span class="stat-indicator">REVIEW</span>
+            </div>
+
             <h3>Pending Reviews</h3>
             <h1 id="dashboardPending">0</h1>
-            <p class="stat-description">Inspections awaiting human review</p>
+            <p class="stat-description">Awaiting human verification</p>
+
         </div>
 
     </div>
 
+    <!-- ACTIVITY AND QUICK ACTIONS -->
+
     <div class="dashboard-lower-grid">
 
         <div class="dashboard-panel">
-            <h2>Recent Inspection Activity</h2>
-            <p>Your latest product quality inspection records.</p>
+
+            <div class="dashboard-panel-heading">
+
+                <div>
+                    <span class="dashboard-eyebrow">LATEST RECORDS</span>
+                    <h2>Recent Inspection Activity</h2>
+                </div>
+
+                <span class="dashboard-panel-icon">◷</span>
+
+            </div>
+
+            <p class="dashboard-panel-description">
+                Your latest product quality inspection records.
+            </p>
 
             <div id="dashboardRecentActivity" class="activity-list">
+
                 <div class="empty-activity">
                     No inspections yet. Start your first AI inspection!
                 </div>
+
             </div>
 
-            <button onclick="navigateToPage('history')" style="margin-top:18px;">
-                View All History →
+            <button type="button"
+                class="dashboard-text-link"
+                onclick="navigateToPage('history')">
+                View All Inspection History →
             </button>
+
         </div>
 
         <div class="dashboard-panel">
-            <h2>Quick Actions</h2>
-            <p>Access your frequently used tools.</p>
+
+            <div class="dashboard-panel-heading">
+
+                <div>
+                    <span class="dashboard-eyebrow">WORKSPACE</span>
+                    <h2>Quick Actions</h2>
+                </div>
+
+                <span class="dashboard-panel-icon">⌘</span>
+
+            </div>
+
+            <p class="dashboard-panel-description">
+                Access your frequently used tools.
+            </p>
 
             <div class="quick-action-list">
 
-                <button class="quick-action" onclick="navigateToPage('inspection')">
+                <button type="button" class="quick-action"
+                    onclick="navigateToPage('inspection')">
+
                     <span class="quick-action-icon">◎</span>
+
                     <span>
                         <strong>Start AI Inspection</strong>
-                        <small>Upload and inspect a product image</small>
+                        <small>Analyse a product image</small>
                     </span>
+
+                    <span class="quick-action-arrow">→</span>
+
                 </button>
 
-                <button class="quick-action" onclick="navigateToPage('comparison')">
+                <button type="button" class="quick-action"
+                    onclick="navigateToPage('comparison')">
+
                     <span class="quick-action-icon">⇄</span>
+
                     <span>
-                        <strong>Compare Products</strong>
-                        <small>Analyse before and after images</small>
+                        <strong>Before &amp; After</strong>
+                        <small>Compare product conditions</small>
                     </span>
+
+                    <span class="quick-action-arrow">→</span>
+
                 </button>
 
-                <button class="quick-action" onclick="navigateToPage('analytics')">
+                <button type="button" class="quick-action"
+                    onclick="navigateToPage('analytics')">
+
                     <span class="quick-action-icon">▥</span>
+
                     <span>
-                        <strong>View Analytics</strong>
-                        <small>Explore quality performance charts</small>
+                        <strong>Quality Analytics</strong>
+                        <small>Explore performance insights</small>
                     </span>
+
+                    <span class="quick-action-arrow">→</span>
+
                 </button>
 
-                <button class="quick-action" onclick="navigateToPage('history')">
+                <button type="button" class="quick-action"
+                    onclick="navigateToPage('history')">
+
                     <span class="quick-action-icon">▤</span>
+
                     <span>
                         <strong>Inspection History</strong>
-                        <small>Manage previous inspection records</small>
+                        <small>Manage previous inspections</small>
                     </span>
+
+                    <span class="quick-action-arrow">→</span>
+
                 </button>
 
             </div>
+
+        </div>
+
+    </div>
+
+    <!-- PLATFORM CAPABILITIES -->
+
+    <div class="dashboard-section-heading">
+
+        <div>
+            <span class="dashboard-eyebrow">PLATFORM CAPABILITIES</span>
+            <h2>Intelligent Inspection Tools</h2>
+            <p>Explore the core capabilities of INSPECTRA AI.</p>
         </div>
 
     </div>
@@ -737,107 +617,314 @@ body {
         <div class="dashboard-feature">
             <span>🤖</span>
             <h3>AI Defect Detection</h3>
-            <p>Analyse product images and identify visible quality defects using AI.</p>
+            <p>
+                Analyse product images and identify visible quality
+                defects using AI-assisted visual inspection.
+            </p>
         </div>
 
         <div class="dashboard-feature">
             <span>📊</span>
             <h3>Quality Analytics</h3>
-            <p>Monitor pass rates, failure rates, defect severity and trends.</p>
+            <p>
+                Monitor pass rates, failure rates, defect severity
+                and inspection trends.
+            </p>
         </div>
 
         <div class="dashboard-feature">
             <span>📄</span>
             <h3>Inspection Reports</h3>
-            <p>Generate downloadable PDF reports for product inspections.</p>
+            <p>
+                Generate downloadable PDF reports for your
+                product quality inspections.
+            </p>
         </div>
 
     </div>
 
+    <div class="dashboard-disclaimer">
+        <span>ⓘ</span>
+        <p>
+            AI-generated inspection results are preliminary visual
+            assessments. Human verification is recommended before
+            final quality or safety decisions.
+        </p>
+    </div>
+
 </section>
 
-<!-- AI INSPECTION -->
+<!-- =========================================
+     PREMIUM AI INSPECTION WORKSPACE
+========================================= -->
 
 <section id="inspection" class="page-section app-page-hidden">
 
-    <div class="section-heading">
-        <h1>AI Product Inspection</h1>
-        <p>Upload a product image and let AI analyse visible quality defects.</p>
-    </div>
-
-    <div class="inspection-panel">
-
-        <div class="upload-panel">
-            <h2>Upload Product Image</h2>
-            <input type="file" id="imageInput" accept="image/*">
-
-            <div class="preview-container">
-                <div id="previewPlaceholder">
-                    <p>Select a product image to begin.</p>
-                </div>
-
-                <img id="preview" alt="Product preview"
-                    style="display:none;max-width:100%;">
-            </div>
-
-            <button id="inspectBtn" disabled>Inspect Product with AI</button>
-            <p id="message"></p>
+    <div class="inspection-hero">
+        <div>
+            <span class="inspection-eyebrow">INSPECTRA AI / COMPUTER VISION</span>
+            <h1>AI Quality Inspection</h1>
+            <p>
+                Analyse product images, detect visible defects and
+                generate intelligent quality assessments.
+            </p>
         </div>
 
-        <div id="results" style="display:none;"></div>
+        <div class="inspection-status">
+            <span class="ai-live-dot"></span>
+            AI ENGINE READY
+        </div>
     </div>
 
-    <div id="defectVisualSection" class="defect-visual-section" style="display:none;">
-        <h2>AI Defect Visualisation</h2>
-        <p>Highlighted areas are AI-estimated defect locations. Verify them manually.</p>
+    <!-- UPLOAD WORKSPACE -->
+
+    <div class="inspection-workspace">
+
+        <div class="inspection-upload-card">
+
+            <div class="inspection-card-heading">
+                <div>
+                    <span class="inspection-eyebrow">STEP 01</span>
+                    <h2>Product Image</h2>
+                    <p>Upload an image for AI-powered inspection.</p>
+                </div>
+                <span class="inspection-step-icon">01</span>
+            </div>
+
+            <label for="imageInput" class="inspection-dropzone">
+
+                <div class="upload-icon">↑</div>
+
+                <h3>Upload Product Image</h3>
+
+                <p>
+                    Select an image from your device to begin.
+                </p>
+
+                <span class="upload-format-label">
+                    JPG · PNG · WEBP · MAX 10 MB
+                </span>
+
+                <span class="upload-select-label">
+                    Browse Images
+                </span>
+
+            </label>
+
+            <input type="file"
+                id="imageInput"
+                accept="image/*">
+
+            <div class="inspection-preview-panel">
+
+                <div class="inspection-preview-heading">
+                    <strong>IMAGE PREVIEW</strong>
+                    <span>SELECTED PRODUCT</span>
+                </div>
+
+                <div class="preview-container">
+
+                    <div id="previewPlaceholder">
+                        <div class="preview-placeholder-icon">▧</div>
+                        <p>Your product image will appear here.</p>
+                    </div>
+
+                    <img id="preview"
+                        alt="Product preview"
+                        style="display:none;max-width:100%;">
+
+                </div>
+
+            </div>
+
+            <button id="inspectBtn"
+                class="inspection-run-button"
+                disabled>
+
+                <span>◎</span>
+                Analyse Product with AI
+                <span>→</span>
+
+            </button>
+
+            <p id="message" class="inspection-message"></p>
+
+            <div class="inspection-security-note">
+                <span>ⓘ</span>
+                AI analysis is based on visible image evidence.
+            </div>
+
+        </div>
+
+        <!-- AI RESULTS -->
+
+        <div class="inspection-results-card">
+
+            <div class="inspection-card-heading">
+                <div>
+                    <span class="inspection-eyebrow">STEP 02</span>
+                    <h2>AI Assessment</h2>
+                    <p>AI-generated product quality results.</p>
+                </div>
+                <span class="inspection-step-icon">02</span>
+            </div>
+
+            <div id="results" style="display:none;"></div>
+
+            <div class="inspection-results-placeholder">
+                <div class="results-placeholder-icon">✧</div>
+                <h3>Awaiting Inspection</h3>
+                <p>
+                    Upload a product image and start the AI inspection.
+                    Your assessment will appear here.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DEFECT VISUALISATION -->
+
+    <div id="defectVisualSection"
+        class="defect-visual-section"
+        style="display:none;">
+
+        <div class="inspection-card-heading">
+            <div>
+                <span class="inspection-eyebrow">STEP 03</span>
+                <h2>Defect Visualisation</h2>
+                <p>
+                    AI-estimated locations of visible product defects.
+                </p>
+            </div>
+            <span class="inspection-step-icon">03</span>
+        </div>
 
         <div class="defect-image-container">
+
             <img id="defectImage" alt="Defect analysis image">
-            <svg id="defectOverlay" viewBox="0 0 1000 1000"
-                preserveAspectRatio="none"></svg>
+
+            <svg id="defectOverlay"
+                viewBox="0 0 1000 1000"
+                preserveAspectRatio="none">
+            </svg>
+
         </div>
 
         <div id="defectList"></div>
+
+        <div class="inspection-visual-note">
+            AI-estimated bounding boxes are approximate.
+            Verify defect locations manually.
+        </div>
+
     </div>
+
+    <!-- HUMAN VERIFICATION -->
 
     <div class="human-review-panel">
-        <h2>Human Verification</h2>
-        <p>Review the AI result and update the final decision when necessary.</p>
 
-        <label for="finalCondition">Final Condition</label>
-        <select id="finalCondition">
-            <option value="Pass">Pass</option>
-            <option value="Fail">Fail</option>
-            <option value="Review">Review</option>
-        </select>
+        <div class="inspection-card-heading">
+            <div>
+                <span class="inspection-eyebrow">STEP 04</span>
+                <h2>Human Verification</h2>
+                <p>
+                    Review and confirm the AI-generated assessment.
+                </p>
+            </div>
+            <span class="inspection-step-icon">04</span>
+        </div>
 
-        <label for="finalSeverity">Final Severity</label>
-        <select id="finalSeverity">
-            <option value="None">None</option>
-            <option value="Minor">Minor</option>
-            <option value="Major">Major</option>
-            <option value="Critical">Critical</option>
-        </select>
+        <div class="review-fields-grid">
 
-        <label for="reviewNotes">Review Notes</label>
-        <textarea id="reviewNotes"
-            placeholder="Enter your verification notes..." rows="4"></textarea>
+            <div class="review-field">
 
-        <button id="saveReviewBtn" disabled>Save Human Review</button>
+                <label for="finalCondition">
+                    Final Product Condition
+                </label>
+
+                <select id="finalCondition">
+                    <option value="Pass">Pass</option>
+                    <option value="Fail">Fail</option>
+                    <option value="Review">Review</option>
+                </select>
+
+            </div>
+
+            <div class="review-field">
+
+                <label for="finalSeverity">
+                    Final Defect Severity
+                </label>
+
+                <select id="finalSeverity">
+                    <option value="None">None</option>
+                    <option value="Minor">Minor</option>
+                    <option value="Major">Major</option>
+                    <option value="Critical">Critical</option>
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="review-field review-notes-field">
+
+            <label for="reviewNotes">
+                Verification Notes
+            </label>
+
+            <textarea id="reviewNotes"
+                placeholder="Enter your verification observations..."
+                rows="4"></textarea>
+
+        </div>
+
+        <div class="review-actions">
+
+            <button id="saveReviewBtn" disabled>
+                ✓ Save Human Review
+            </button>
+
+            <button id="downloadReportBtn" disabled>
+                ↓ Download PDF Report
+            </button>
+
+        </div>
+
         <p id="reviewMessage"></p>
-        <button id="downloadReportBtn" disabled>Download PDF Report</button>
+
     </div>
 
+    <!-- AI INSIGHTS -->
+
     <div class="insights-panel">
-        <h2>AI Quality Insights</h2>
-        <p>Generate insights from your previous inspections.</p>
-        <button id="generateInsightsBtn">Generate AI Insights</button>
+
+        <div class="inspection-card-heading">
+            <div>
+                <span class="inspection-eyebrow">INTELLIGENCE CENTER</span>
+                <h2>AI Quality Insights</h2>
+                <p>
+                    Generate an intelligent summary of your inspection history.
+                </p>
+            </div>
+            <span class="inspection-step-icon">✧</span>
+        </div>
+
+        <button id="generateInsightsBtn">
+            ✧ Generate AI Quality Insights
+        </button>
+
         <div id="insightsResults"></div>
+
     </div>
 
 </section>
 
-<!-- COMPARISON -->
+<!-- =========================================
+     BEFORE AND AFTER COMPARISON
+========================================= -->
 
 <section id="comparison" class="page-section app-page-hidden">
 
@@ -849,106 +936,260 @@ body {
     <div class="comparison-grid">
 
         <div class="comparison-upload">
+
             <h2>Before Image</h2>
-            <input type="file" id="beforeImageInput" accept="image/*">
+
+            <input type="file"
+                id="beforeImageInput"
+                accept="image/*">
 
             <div id="beforePlaceholder">
                 <p>Select the original product image.</p>
             </div>
 
-            <img id="beforeImagePreview" alt="Before product"
+            <img id="beforeImagePreview"
+                alt="Before product"
                 style="display:none;max-width:100%;">
+
         </div>
 
         <div class="comparison-upload">
+
             <h2>After Image</h2>
-            <input type="file" id="afterImageInput" accept="image/*">
+
+            <input type="file"
+                id="afterImageInput"
+                accept="image/*">
 
             <div id="afterPlaceholder">
                 <p>Select the updated product image.</p>
             </div>
 
-            <img id="afterImagePreview" alt="After product"
+            <img id="afterImagePreview"
+                alt="After product"
                 style="display:none;max-width:100%;">
+
         </div>
 
     </div>
 
-    <button id="compareImagesBtn" disabled>Compare Images with AI</button>
+    <button id="compareImagesBtn" disabled>
+        Compare Images with AI
+    </button>
+
     <p id="comparisonMessage"></p>
 
     <div id="comparisonResults" style="display:none;">
+
         <h2>AI Comparison Report</h2>
+
         <div id="comparisonReport"></div>
+
     </div>
 
 </section>
 
-<!-- ANALYTICS -->
+<!-- =========================================
+     ANALYTICS
+========================================= -->
+
+
+<!-- =========================================
+     PREMIUM ANALYTICS WORKSPACE
+========================================= -->
 
 <section id="analytics" class="page-section app-page-hidden">
 
-    <div class="section-heading">
-        <h1>Quality Analytics</h1>
-        <p>Visualise your product inspection performance.</p>
+    <div class="analytics-hero">
+
+        <div>
+            <span class="analytics-eyebrow">
+                INSPECTRA AI / PERFORMANCE INTELLIGENCE
+            </span>
+
+            <h1>Quality Analytics</h1>
+
+            <p>
+                Transform inspection records into actionable quality
+                intelligence. Monitor performance, identify trends
+                and understand product defects.
+            </p>
+        </div>
+
+        <div class="analytics-live-status">
+            <span class="ai-live-dot"></span>
+            LIVE PERFORMANCE DATA
+        </div>
+
     </div>
 
-    <div class="analytics-cards">
+    <!-- KPI OVERVIEW -->
 
-        <div class="dashboard-card">
-            <h3>Quality Score</h3>
+    <div class="analytics-section-heading">
+        <div>
+            <span class="analytics-eyebrow">KEY PERFORMANCE INDICATORS</span>
+            <h2>Quality Performance Overview</h2>
+            <p>A summary of your recorded inspection results.</p>
+        </div>
+    </div>
+
+    <div class="analytics-kpi-grid">
+
+        <div class="analytics-kpi analytics-kpi-quality">
+            <div class="analytics-kpi-top">
+                <span>◈</span>
+                <small>QUALITY SCORE</small>
+            </div>
             <h1 id="qualityScore">0%</h1>
+            <p>Overall inspection quality</p>
         </div>
 
-        <div class="dashboard-card">
-            <h3>Pass Rate</h3>
+        <div class="analytics-kpi analytics-kpi-pass">
+            <div class="analytics-kpi-top">
+                <span>✓</span>
+                <small>PASS RATE</small>
+            </div>
             <h1 id="passRate">0%</h1>
+            <p>Products marked as Pass</p>
         </div>
 
-        <div class="dashboard-card">
-            <h3>Failure Rate</h3>
+        <div class="analytics-kpi analytics-kpi-failure">
+            <div class="analytics-kpi-top">
+                <span>✕</span>
+                <small>FAILURE RATE</small>
+            </div>
             <h1 id="failureRate">0%</h1>
+            <p>Products marked as Fail</p>
         </div>
 
-        <div class="dashboard-card">
-            <h3>Pending Reviews</h3>
+        <div class="analytics-kpi analytics-kpi-review">
+            <div class="analytics-kpi-top">
+                <span>◷</span>
+                <small>PENDING REVIEWS</small>
+            </div>
             <h1 id="reviewCount">0</h1>
+            <p>Awaiting human verification</p>
         </div>
 
     </div>
 
-    <div class="analytics-grid">
+    <!-- CHART ANALYTICS -->
 
-        <div class="chart-card">
-            <h3>Inspection Results</h3>
-            <canvas id="resultChart"></canvas>
+    <div class="analytics-section-heading analytics-chart-heading">
+        <div>
+            <span class="analytics-eyebrow">DATA VISUALISATION</span>
+            <h2>Inspection Intelligence</h2>
+            <p>Explore your quality data through interactive charts.</p>
         </div>
 
-        <div class="chart-card">
-            <h3>Defect Severity</h3>
-            <canvas id="severityChart"></canvas>
+        <span class="analytics-chart-count">05 CHARTS</span>
+    </div>
+
+    <div class="analytics-premium-grid">
+
+        <div class="analytics-chart-panel">
+
+            <div class="analytics-chart-title">
+                <div>
+                    <span>01 / OUTCOME ANALYSIS</span>
+                    <h3>Inspection Results</h3>
+                    <p>Distribution of Pass, Fail and Review results.</p>
+                </div>
+                <div class="analytics-chart-icon">◉</div>
+            </div>
+
+            <div class="analytics-chart-container">
+                <canvas id="resultChart"></canvas>
+            </div>
+
         </div>
 
-        <div class="chart-card">
-            <h3>Product Pass Rate</h3>
-            <canvas id="productChart"></canvas>
+        <div class="analytics-chart-panel">
+
+            <div class="analytics-chart-title">
+                <div>
+                    <span>02 / DEFECT ANALYSIS</span>
+                    <h3>Defect Severity</h3>
+                    <p>Breakdown of recorded defect severity levels.</p>
+                </div>
+                <div class="analytics-chart-icon">⚠</div>
+            </div>
+
+            <div class="analytics-chart-container">
+                <canvas id="severityChart"></canvas>
+            </div>
+
         </div>
 
-        <div class="chart-card">
-            <h3>Monthly Inspections</h3>
-            <canvas id="monthlyChart"></canvas>
+        <div class="analytics-chart-panel">
+
+            <div class="analytics-chart-title">
+                <div>
+                    <span>03 / PRODUCT PERFORMANCE</span>
+                    <h3>Product Pass Rate</h3>
+                    <p>Compare quality performance across products.</p>
+                </div>
+                <div class="analytics-chart-icon">▥</div>
+            </div>
+
+            <div class="analytics-chart-container">
+                <canvas id="productChart"></canvas>
+            </div>
+
         </div>
 
-        <div class="chart-card">
-            <h3>Defect Categories</h3>
-            <canvas id="defectChart"></canvas>
+        <div class="analytics-chart-panel">
+
+            <div class="analytics-chart-title">
+                <div>
+                    <span>04 / TIME-BASED ANALYSIS</span>
+                    <h3>Monthly Inspections</h3>
+                    <p>Understand inspection activity over time.</p>
+                </div>
+                <div class="analytics-chart-icon">⌁</div>
+            </div>
+
+            <div class="analytics-chart-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+
         </div>
 
+        <div class="analytics-chart-panel analytics-chart-wide">
+
+            <div class="analytics-chart-title">
+                <div>
+                    <span>05 / DEFECT INTELLIGENCE</span>
+                    <h3>Defect Categories</h3>
+                    <p>Identify the most frequently recorded defect types.</p>
+                </div>
+                <div class="analytics-chart-icon">✧</div>
+            </div>
+
+            <div class="analytics-chart-container analytics-defect-chart">
+                <canvas id="defectChart"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ANALYTICS DISCLAIMER -->
+
+    <div class="analytics-disclaimer">
+        <span>ⓘ</span>
+        <p>
+            Analytics are calculated from available inspection records.
+            AI-generated classifications are preliminary visual assessments
+            and should be verified by a human inspector.
+        </p>
     </div>
 
 </section>
 
-<!-- HISTORY -->
+<!-- =========================================
+     INSPECTION HISTORY
+========================================= -->
 
 <section id="history" class="page-section app-page-hidden">
 
@@ -958,7 +1199,9 @@ body {
     </div>
 
     <div class="history-controls">
-        <input type="search" id="historySearch"
+
+        <input type="search"
+            id="historySearch"
             placeholder="Search product name...">
 
         <select id="historyFilter">
@@ -967,6 +1210,7 @@ body {
             <option value="Fail">Fail</option>
             <option value="Review">Review</option>
         </select>
+
     </div>
 
     <div id="historyList">
@@ -975,7 +1219,9 @@ body {
 
 </section>
 
-<!-- PROFILE -->
+<!-- =========================================
+     PROFILE
+========================================= -->
 
 <section id="profile" class="page-section app-page-hidden">
 
@@ -985,8 +1231,11 @@ body {
     </div>
 
     <div class="profile-card">
+
         <div class="profile-avatar">IA</div>
+
         <h2>INSPECTRA AI User</h2>
+
         <p>Quality Inspection Administrator</p>
 
         <div class="profile-information">
@@ -995,11 +1244,14 @@ body {
             <p><strong>Version:</strong> 1.0</p>
             <p><strong>Status:</strong> Active</p>
         </div>
+
     </div>
 
 </section>
 
-<!-- SETTINGS -->
+<!-- =========================================
+     SETTINGS
+========================================= -->
 
 <section id="settings" class="page-section app-page-hidden">
 
@@ -1009,71 +1261,113 @@ body {
     </div>
 
     <div class="settings-card">
+
         <h3>Application Information</h3>
-        <p>INSPECTRA AI provides AI-assisted visual product quality inspection.</p>
+
+        <p>
+            INSPECTRA AI provides AI-assisted visual product quality inspection.
+        </p>
 
         <hr>
 
         <h3>Inspection History</h3>
-        <p>Your inspection history is stored in this browser's local storage.</p>
 
-        <button id="resetHistoryBtn">Clear Inspection History</button>
+        <p>
+            Your inspection history is securely associated with your account.
+        </p>
+
+        <button id="resetHistoryBtn">
+            Clear Inspection History
+        </button>
+
         <p id="settingsMessage"></p>
 
         <hr>
 
         <h3>AI Inspection Disclaimer</h3>
-        <p>AI results are preliminary visual assessments. Human verification is recommended before making final quality or safety decisions.</p>
+
+        <p>
+            AI results are preliminary visual assessments.
+            Human verification is recommended before making final
+            quality or safety decisions.
+        </p>
+
     </div>
 
 </section>
 
+<!-- =========================================
+     FOOTER
+========================================= -->
+
 <footer class="app-footer">
+
     <p>INSPECTRA AI © 2026</p>
     <p>AI-Powered Quality Intelligence Platform</p>
     <p>Published by Yash Telasinge</p>
+
 </footer>
 
 </main>
 </div>
 
-<!-- MOBILE BOTTOM NAVIGATION -->
+<!-- =========================================
+     MOBILE BOTTOM NAVIGATION
+========================================= -->
 
 <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
 
-    <button type="button" class="mobile-nav-link active"
+    <button type="button"
+        class="mobile-nav-link active"
         data-page="dashboard">
+
         <span>⌂</span>
         Dashboard
+
     </button>
 
-    <button type="button" class="mobile-nav-link"
+    <button type="button"
+        class="mobile-nav-link"
         data-page="inspection">
+
         <span>◎</span>
         Inspect
+
     </button>
 
-    <button type="button" class="mobile-nav-link"
+    <button type="button"
+        class="mobile-nav-link"
         data-page="analytics">
+
         <span>▥</span>
         Analytics
+
     </button>
 
-    <button type="button" class="mobile-nav-link"
+    <button type="button"
+        class="mobile-nav-link"
         data-page="history">
+
         <span>▤</span>
         History
+
     </button>
 
     <div class="mobile-more-container">
 
-        <button type="button" class="mobile-nav-link"
-            id="mobileMoreBtn" aria-expanded="false">
+        <button type="button"
+            class="mobile-nav-link"
+            id="mobileMoreBtn"
+            aria-expanded="false">
+
             <span>•••</span>
             More
+
         </button>
 
-        <div id="mobileMoreMenu" class="mobile-more-menu" hidden>
+        <div id="mobileMoreMenu"
+            class="mobile-more-menu"
+            hidden>
 
             <button type="button" data-page="profile">
                 👤 Profile
@@ -1093,32 +1387,19 @@ body {
 
 </nav>
 
-<!-- PAGE NAVIGATION -->
+<!-- =========================================
+     PAGE NAVIGATION
+========================================= -->
 
 <script>
-function navigateToPage(pageId) {
 
-    const selectedPage = document.getElementById(pageId);
+(() => {
 
-    if (!selectedPage) {
-        console.error("Page not found:", pageId);
-        return;
-    }
+    "use strict";
 
-    document.querySelectorAll(".page-section").forEach(page => {
-        page.classList.remove("app-page-visible");
-        page.classList.add("app-page-hidden");
-    });
-
-    selectedPage.classList.remove("app-page-hidden");
-    selectedPage.classList.add("app-page-visible");
-
-    document.querySelectorAll("[data-page]").forEach(button => {
-        button.classList.toggle(
-            "active",
-            button.dataset.page === pageId
-        );
-    });
+    const moreButton = document.getElementById("mobileMoreBtn");
+    const moreMenu = document.getElementById("mobileMoreMenu");
+    const pageTitle = document.getElementById("pageTitle");
 
     const titles = {
         dashboard: "Dashboard",
@@ -1130,132 +1411,252 @@ function navigateToPage(pageId) {
         settings: "Settings"
     };
 
-    document.getElementById("pageTitle").textContent =
-        titles[pageId] || "INSPECTRA AI";
+    function closeMoreMenu() {
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+        if (!moreMenu || !moreButton) return;
 
-    if (
-        pageId === "analytics" &&
-        typeof updateAnalytics === "function"
-    ) {
-        updateAnalytics();
-    }
-
-    const moreMenu = document.getElementById("mobileMoreMenu");
-    const moreButton = document.getElementById("mobileMoreBtn");
-
-    if (moreMenu && moreButton) {
         moreMenu.hidden = true;
+        moreMenu.style.display = "none";
+
         moreButton.setAttribute("aria-expanded", "false");
+
     }
-}
 
-// Navigation buttons
-document.querySelectorAll("[data-page]").forEach(button => {
+    function openMoreMenu() {
 
-    button.addEventListener("click", function() {
-        navigateToPage(this.dataset.page);
-    });
+        if (!moreMenu || !moreButton) return;
 
-});
+        moreMenu.hidden = false;
+        moreMenu.style.display = "block";
 
-// MOBILE MORE MENU
-const mobileMoreBtn = document.getElementById("mobileMoreBtn");
-const mobileMoreMenu = document.getElementById("mobileMoreMenu");
+        moreButton.setAttribute("aria-expanded", "true");
 
-if (mobileMoreBtn && mobileMoreMenu) {
+    }
 
-    mobileMoreBtn.addEventListener("click", function(event) {
+    window.navigateToPage = function(pageId) {
 
-        event.stopPropagation();
-
-        const isOpening = mobileMoreMenu.hidden;
-
-        mobileMoreMenu.hidden = !isOpening;
-
-        mobileMoreBtn.setAttribute(
-            "aria-expanded",
-            String(isOpening)
-        );
-
-    });
-
-    document.addEventListener("click", function(event) {
+        const selectedPage = document.getElementById(pageId);
 
         if (
-            !mobileMoreMenu.contains(event.target) &&
-            !mobileMoreBtn.contains(event.target)
+            !selectedPage ||
+            !selectedPage.classList.contains("page-section")
         ) {
-            mobileMoreMenu.hidden = true;
-
-            mobileMoreBtn.setAttribute(
-                "aria-expanded",
-                "false"
-            );
-        }
-
-    });
-
-}
-
-// CLEAR HISTORY
-const resetHistoryBtn = document.getElementById("resetHistoryBtn");
-
-if (resetHistoryBtn) {
-
-    resetHistoryBtn.addEventListener("click", function() {
-
-        if (!confirm("Are you sure you want to delete all inspection history?")) {
+            console.error("INSPECTRA AI: Page not found:", pageId);
             return;
         }
 
-        localStorage.removeItem("inspectraHistory");
+        document.querySelectorAll(".page-section").forEach(page => {
 
-        const message = document.getElementById("settingsMessage");
+            page.classList.remove("app-page-visible");
+            page.classList.add("app-page-hidden");
 
-        if (message) {
-            message.textContent =
-                "Inspection history cleared. Reloading application...";
+        });
+
+        selectedPage.classList.remove("app-page-hidden");
+        selectedPage.classList.add("app-page-visible");
+
+        if (pageTitle) {
+            pageTitle.textContent = titles[pageId] || "INSPECTRA AI";
         }
 
-        window.location.reload();
+        document.querySelectorAll(
+            ".nav-link, .mobile-nav-link"
+        ).forEach(button => {
+
+            const buttonPage = button.dataset.page;
+
+            button.classList.toggle(
+                "active",
+                buttonPage === pageId
+            );
+
+        });
+
+        if (moreButton) {
+
+            moreButton.classList.toggle(
+                "active",
+                ["profile", "settings", "comparison"].includes(pageId)
+            );
+
+        }
+
+        closeMoreMenu();
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
+        if (
+            pageId === "analytics" &&
+            typeof updateAnalytics === "function"
+        ) {
+            updateAnalytics();
+        }
+
+    };
+
+    document.addEventListener("click", function(event) {
+
+        const moreToggle = event.target.closest("#mobileMoreBtn");
+
+        if (moreToggle) {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (moreMenu.hidden) {
+                openMoreMenu();
+            } else {
+                closeMoreMenu();
+            }
+
+            return;
+
+        }
+
+        const navigationButton = event.target.closest(
+            ".nav-link[data-page], " +
+            ".mobile-bottom-nav .mobile-nav-link[data-page], " +
+            "#mobileMoreMenu button[data-page]"
+        );
+
+        if (navigationButton) {
+
+            event.preventDefault();
+
+            const pageId = navigationButton.dataset.page;
+
+            if (pageId) {
+                window.navigateToPage(pageId);
+            }
+
+            return;
+
+        }
+
+        if (
+            moreMenu &&
+            !moreMenu.hidden &&
+            !moreMenu.contains(event.target)
+        ) {
+            closeMoreMenu();
+        }
 
     });
 
-}
+    document.addEventListener("keydown", function(event) {
+
+        if (event.key === "Escape") {
+            closeMoreMenu();
+        }
+
+    });
+
+    // CLEAR ALL INSPECTION HISTORY
+
+    const resetHistoryBtn =
+        document.getElementById("resetHistoryBtn");
+
+    if (resetHistoryBtn) {
+
+        resetHistoryBtn.addEventListener("click", async function() {
+
+            const confirmed = confirm(
+                "Are you sure you want to delete all inspection history?"
+            );
+
+            if (!confirmed) return;
+
+            try {
+
+                const response = await fetch("/api/history", {
+                    method: "DELETE",
+                    credentials: "include"
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok || data.success === false) {
+                    throw new Error(
+                        data.message || "Could not clear inspection history."
+                    );
+                }
+
+                const message =
+                    document.getElementById("settingsMessage");
+
+                if (message) {
+                    message.textContent =
+                        "Inspection history cleared successfully.";
+                }
+
+                window.location.reload();
+
+            } catch (error) {
+
+                const message =
+                    document.getElementById("settingsMessage");
+
+                if (message) {
+                    message.textContent = error.message;
+                }
+
+                console.error(error);
+
+            }
+
+        });
+
+    }
+
+    closeMoreMenu();
+
+})();
+
 </script>
 
-<!-- MAIN APPLICATION JAVASCRIPT -->
+<!-- =========================================
+     MAIN APPLICATION JAVASCRIPT
+========================================= -->
 
 <script src="/script.js"></script>
 
-<!-- OPENING SCREEN CONTROL -->
+<!-- =========================================
+     SPLASH SCREEN CONTROL
+========================================= -->
 
 <script>
-window.addEventListener("load", function () {
 
-    const splash = document.getElementById("inspectraSplash");
+window.addEventListener("load", function() {
+
+    const splash =
+        document.getElementById("inspectraSplash");
 
     if (!splash) return;
 
-    setTimeout(function () {
+    setTimeout(function() {
 
         splash.classList.add("splash-hidden");
         splash.setAttribute("aria-hidden", "true");
 
-        setTimeout(function () {
+        setTimeout(function() {
             splash.remove();
         }, 800);
 
     }, 2600);
 
 });
+
 </script>
 
-<!-- SERVICE WORKER -->
+<!-- =========================================
+     SERVICE WORKER
+========================================= -->
 
 <script>
+
 if ("serviceWorker" in navigator) {
 
     window.addEventListener("load", () => {
@@ -1273,6 +1674,7 @@ if ("serviceWorker" in navigator) {
     });
 
 }
+
 </script>
 
 </body>
