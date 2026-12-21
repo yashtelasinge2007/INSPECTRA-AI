@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +20,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
-
 /* =========================================
    SPLASH SCREEN
 ========================================= */
@@ -180,7 +178,6 @@
 }
 
 @media(max-width:768px) {
-
     .mobile-bottom-nav {
         position: fixed !important;
         left: 10px !important;
@@ -237,15 +234,455 @@
     }
 }
 
+/* =========================================
+   BEFORE & AFTER COMPARISON WORKSPACE
+========================================= */
+
+.comparison-hero {
+    position: relative;
+    padding: 30px;
+    margin-bottom: 25px;
+    overflow: hidden;
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 10%,rgba(0,229,255,.13),transparent 35%),
+        linear-gradient(135deg,#10243e,#0a1425 70%);
+}
+
+.comparison-eyebrow {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #00e5ff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.comparison-hero h1 {
+    margin: 0 0 10px;
+    color: #edf5ff;
+    font-size: clamp(25px,4vw,36px);
+}
+
+.comparison-hero p {
+    max-width: 650px;
+    margin: 0;
+    color: #aebbd0;
+    line-height: 1.7;
+}
+
+.comparison-workflow-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.comparison-workflow-label span {
+    padding: 8px 12px;
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 30px;
+    background: rgba(0,229,255,.06);
+    color: #b9dbe7;
+    font-size: 11px;
+}
+
+.comparison-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin: 28px 0 16px;
+}
+
+.comparison-section-heading h2 {
+    margin: 0;
+    color: #edf5ff;
+    font-size: 20px;
+}
+
+.comparison-section-heading p {
+    margin: 6px 0 0;
+    color: #91a3ba;
+    font-size: 13px;
+}
+
+.comparison-ready-indicator {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #8fa8bd;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.comparison-ready-indicator span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #00d69b;
+    box-shadow: 0 0 10px rgba(0,214,155,.6);
+}
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 20px;
+}
+
+.comparison-upload {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid rgba(139,165,196,.18);
+    border-radius: 18px;
+    background: linear-gradient(145deg,rgba(19,34,56,.98),rgba(11,22,39,.98));
+    box-shadow: 0 12px 30px rgba(0,0,0,.12);
+}
+
+.comparison-upload-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 17px;
+}
+
+.comparison-upload-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.comparison-upload-number {
+    display: grid;
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1px solid rgba(0,229,255,.25);
+    border-radius: 11px;
+    background: rgba(0,229,255,.09);
+    color: #00e5ff;
+    font-weight: 800;
+}
+
+.comparison-upload-title h2 {
+    margin: 0;
+    color: #edf5ff;
+    font-size: 17px;
+}
+
+.comparison-upload-title p {
+    margin: 5px 0 0;
+    color: #8fa3ba;
+    font-size: 12px;
+}
+
+.comparison-image-tag {
+    padding: 6px 9px;
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 20px;
+    color: #00e5ff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.comparison-upload input[type="file"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 14px;
+    padding: 11px;
+    border: 1px dashed rgba(0,229,255,.35);
+    border-radius: 11px;
+    background: rgba(0,0,0,.14);
+    color: #b8c8da;
+    font-size: 12px;
+}
+
+.comparison-upload input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: rgba(0,229,255,.14);
+    color: #00e5ff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.comparison-preview-frame {
+    position: relative;
+    display: flex;
+    min-height: 260px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px dashed rgba(139,165,196,.3);
+    border-radius: 13px;
+    background:
+        linear-gradient(45deg,rgba(255,255,255,.018) 25%,transparent 25%),
+        linear-gradient(-45deg,rgba(255,255,255,.018) 25%,transparent 25%),
+        #0a1423;
+    background-size: 20px 20px;
+}
+
+.comparison-preview-frame img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: 390px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.comparison-preview-placeholder {
+    padding: 25px 15px;
+    text-align: center;
+    color: #8195ad;
+}
+
+.comparison-placeholder-icon {
+    display: grid;
+    width: 57px;
+    height: 57px;
+    margin: 0 auto 13px;
+    place-items: center;
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 16px;
+    background: rgba(0,229,255,.06);
+    color: #00e5ff;
+    font-size: 25px;
+}
+
+.comparison-preview-placeholder strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #dce8f5;
+    font-size: 13px;
+}
+
+.comparison-preview-placeholder p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.comparison-upload-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 13px;
+    color: #8298b0;
+    font-size: 11px;
+}
+
+.comparison-upload-footer span:last-child {
+    color: #00d69b;
+}
+
+.comparison-action-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 25px 0;
+    padding: 23px;
+    border: 1px solid rgba(0,229,255,.17);
+    border-radius: 17px;
+    background: rgba(12,28,47,.75);
+}
+
+#compareImagesBtn {
+    display: inline-flex;
+    min-width: min(100%,310px);
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px 22px;
+    border: 1px solid rgba(0,229,255,.5);
+    border-radius: 11px;
+    background: linear-gradient(135deg,#00bcd4,#007fbd);
+    color: #061322;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .2s ease,box-shadow .2s ease,opacity .2s ease;
+}
+
+#compareImagesBtn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,210,255,.2);
+}
+
+#compareImagesBtn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.comparison-action-hint {
+    margin: 0;
+    color: #8298b0;
+    font-size: 11px;
+    text-align: center;
+}
+
+#comparisonMessage {
+    min-height: 20px;
+    margin: 10px 0;
+    color: #00e5ff;
+    font-size: 13px;
+    text-align: center;
+}
+
+#comparisonResults {
+    margin-top: 28px;
+    padding: 23px;
+    border: 1px solid rgba(0,229,255,.25);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 100% 0,rgba(0,229,255,.07),transparent 35%),
+        #101e32;
+}
+
+.comparison-report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.comparison-report-header h2 {
+    margin: 0;
+    color: #edf5ff;
+    font-size: 21px;
+}
+
+.comparison-report-header p {
+    margin: 6px 0 0;
+    color: #91a5bc;
+    font-size: 12px;
+}
+
+.comparison-report-status {
+    padding: 7px 11px;
+    border: 1px solid rgba(0,214,155,.3);
+    border-radius: 20px;
+    background: rgba(0,214,155,.08);
+    color: #00d69b;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+#comparisonReport {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px;
+}
+
+#comparisonReport > div {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid rgba(139,165,196,.16);
+    border-radius: 12px;
+    background: rgba(5,15,29,.55);
+}
+
+#comparisonReport h4 {
+    margin: 0 0 8px;
+    color: #00e5ff;
+    font-size: 12px;
+    letter-spacing: .4px;
+}
+
+#comparisonReport p {
+    margin: 0;
+    color: #d0dceb;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+#comparisonReport > p {
+    grid-column: 1 / -1;
+    padding: 13px;
+    border: 1px solid rgba(255,183,77,.3);
+    border-radius: 10px;
+    background: rgba(255,183,77,.08);
+    color: #ffd28a;
+    line-height: 1.6;
+}
+
+.comparison-disclaimer {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 14px;
+    border: 1px solid rgba(139,165,196,.15);
+    border-radius: 11px;
+    background: rgba(9,20,36,.6);
+    color: #91a5bc;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.comparison-disclaimer span {
+    color: #00e5ff;
+    font-size: 16px;
+}
+
+@media(max-width:768px) {
+    .comparison-hero {
+        padding: 22px 18px;
+    }
+
+    .comparison-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .comparison-upload {
+        padding: 15px;
+    }
+
+    .comparison-preview-frame {
+        min-height: 220px;
+    }
+
+    #comparisonResults {
+        padding: 15px;
+    }
+
+    #comparisonReport {
+        grid-template-columns: 1fr;
+    }
+
+    .comparison-report-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .comparison-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
 @media(prefers-reduced-motion:reduce) {
     #inspectraSplash *,
     #inspectraSplash,
-    .ai-orbit {
+    .ai-orbit,
+    .comparison-action-area *,
+    .comparison-upload * {
         animation: none !important;
         transition: none !important;
     }
 }
-
 </style>
 </head>
 
@@ -260,13 +697,10 @@
     <div class="splash-logo">
         <svg viewBox="0 0 100 100" fill="none"
              xmlns="http://www.w3.org/2000/svg">
-
             <path d="M50 5 L88 20 V48 C88 71 72 88 50 96 C28 88 12 71 12 48 V20 Z"
                   stroke="#00e5ff" stroke-width="5" stroke-linejoin="round"/>
-
             <path d="M20 50 Q50 20 80 50 Q50 80 20 50Z"
                   stroke="#00e5ff" stroke-width="4"/>
-
             <circle cx="50" cy="50" r="10" fill="#00e5ff"/>
         </svg>
     </div>
@@ -288,7 +722,6 @@
     <div class="splash-loading">
         <div class="splash-loading-bar"></div>
     </div>
-
 </div>
 
 <!-- =========================================
@@ -305,7 +738,6 @@
     </div>
 
     <nav class="sidebar-nav">
-
         <button class="nav-link active" data-page="dashboard">Dashboard</button>
         <button class="nav-link" data-page="inspection">AI Inspection</button>
         <button class="nav-link" data-page="comparison">Before &amp; After</button>
@@ -313,7 +745,6 @@
         <button class="nav-link" data-page="history">Inspection History</button>
         <button class="nav-link" data-page="profile">Profile</button>
         <button class="nav-link" data-page="settings">Settings</button>
-
     </nav>
 
     <div class="sidebar-footer">
@@ -326,7 +757,6 @@
 <main class="main-content">
 
 <header class="top-header">
-
     <div>
         <h2 id="pageTitle">Dashboard</h2>
         <p>AI-powered product quality intelligence</p>
@@ -336,7 +766,6 @@
         <span class="status-dot"></span>
         SYSTEM ONLINE
     </div>
-
 </header>
 
 <!-- =========================================
@@ -346,15 +775,12 @@
 <section id="dashboard" class="page-section app-page-visible">
 
     <div class="dashboard-welcome">
-
         <div class="welcome-tag">
             ✦ AI QUALITY INTELLIGENCE PLATFORM
         </div>
 
         <div class="dashboard-hero-content">
-
             <div>
-
                 <h1>Intelligent Quality.<br>Smarter Decisions.</h1>
 
                 <p>
@@ -365,7 +791,6 @@
                 </p>
 
                 <div class="dashboard-hero-actions">
-
                     <button type="button"
                         class="dashboard-primary-action"
                         onclick="navigateToPage('inspection')">
@@ -377,13 +802,10 @@
                         onclick="navigateToPage('analytics')">
                         View Analytics →
                     </button>
-
                 </div>
-
             </div>
 
             <div class="dashboard-ai-visual">
-
                 <div class="ai-orbit orbit-one"></div>
                 <div class="ai-orbit orbit-two"></div>
 
@@ -396,9 +818,7 @@
                     <span class="ai-live-dot"></span>
                     INTELLIGENCE ACTIVE
                 </div>
-
             </div>
-
         </div>
 
         <div class="dashboard-hero-footer">
@@ -406,13 +826,9 @@
             <span>◈ Intelligent Reporting</span>
             <span>◈ Quality Monitoring</span>
         </div>
-
     </div>
 
-    <!-- PERFORMANCE OVERVIEW -->
-
     <div class="dashboard-section-heading">
-
         <div>
             <span class="dashboard-eyebrow">PERFORMANCE OVERVIEW</span>
             <h2>Inspection Summary</h2>
@@ -423,80 +839,61 @@
             <span class="ai-live-dot"></span>
             LIVE DATA
         </span>
-
     </div>
 
     <div class="dashboard-stat-grid">
 
         <div class="dashboard-stat stat-total">
-
             <div class="stat-top">
                 <div class="stat-icon">▣</div>
                 <span class="stat-indicator">TOTAL</span>
             </div>
-
             <h3>Total Inspections</h3>
             <h1 id="total">0</h1>
             <p class="stat-description">Products inspected</p>
-
         </div>
 
         <div class="dashboard-stat stat-passed">
-
             <div class="stat-top">
                 <div class="stat-icon">✓</div>
                 <span class="stat-indicator">PASS</span>
             </div>
-
             <h3>Passed Products</h3>
             <h1 id="dashboardPassed">0</h1>
             <p class="stat-description">Products marked as Pass</p>
-
         </div>
 
         <div class="dashboard-stat stat-failed">
-
             <div class="stat-top">
                 <div class="stat-icon">✕</div>
                 <span class="stat-indicator">FAIL</span>
             </div>
-
             <h3>Failed Products</h3>
             <h1 id="dashboardFailed">0</h1>
             <p class="stat-description">Products marked as Fail</p>
-
         </div>
 
         <div class="dashboard-stat stat-pending">
-
             <div class="stat-top">
                 <div class="stat-icon">◷</div>
                 <span class="stat-indicator">REVIEW</span>
             </div>
-
             <h3>Pending Reviews</h3>
             <h1 id="dashboardPending">0</h1>
             <p class="stat-description">Awaiting human verification</p>
-
         </div>
 
     </div>
 
-    <!-- ACTIVITY AND QUICK ACTIONS -->
-
     <div class="dashboard-lower-grid">
 
         <div class="dashboard-panel">
-
             <div class="dashboard-panel-heading">
-
                 <div>
                     <span class="dashboard-eyebrow">LATEST RECORDS</span>
                     <h2>Recent Inspection Activity</h2>
                 </div>
-
                 <span class="dashboard-panel-icon">◷</span>
-
             </div>
 
             <p class="dashboard-panel-description">
@@ -504,11 +901,9 @@
             </p>
 
             <div id="dashboardRecentActivity" class="activity-list">
-
                 <div class="empty-activity">
                     No inspections yet. Start your first AI inspection!
                 </div>
-
             </div>
 
             <button type="button"
@@ -516,20 +911,15 @@
                 onclick="navigateToPage('history')">
                 View All Inspection History →
             </button>
-
         </div>
 
         <div class="dashboard-panel">
-
             <div class="dashboard-panel-heading">
-
                 <div>
                     <span class="dashboard-eyebrow">WORKSPACE</span>
                     <h2>Quick Actions</h2>
                 </div>
-
                 <span class="dashboard-panel-icon">⌘</span>
-
             </div>
 
             <p class="dashboard-panel-description">
@@ -540,80 +930,57 @@
 
                 <button type="button" class="quick-action"
                     onclick="navigateToPage('inspection')">
-
                     <span class="quick-action-icon">◎</span>
-
                     <span>
                         <strong>Start AI Inspection</strong>
                         <small>Analyse a product image</small>
                     </span>
-
                     <span class="quick-action-arrow">→</span>
-
                 </button>
 
                 <button type="button" class="quick-action"
                     onclick="navigateToPage('comparison')">
-
                     <span class="quick-action-icon">⇄</span>
-
                     <span>
                         <strong>Before &amp; After</strong>
                         <small>Compare product conditions</small>
                     </span>
-
                     <span class="quick-action-arrow">→</span>
-
                 </button>
 
                 <button type="button" class="quick-action"
                     onclick="navigateToPage('analytics')">
-
                     <span class="quick-action-icon">▥</span>
-
                     <span>
                         <strong>Quality Analytics</strong>
                         <small>Explore performance insights</small>
                     </span>
-
                     <span class="quick-action-arrow">→</span>
-
                 </button>
 
                 <button type="button" class="quick-action"
                     onclick="navigateToPage('history')">
-
                     <span class="quick-action-icon">▤</span>
-
                     <span>
                         <strong>Inspection History</strong>
                         <small>Manage previous inspections</small>
                     </span>
-
                     <span class="quick-action-arrow">→</span>
-
                 </button>
 
             </div>
-
         </div>
-
     </div>
 
-    <!-- PLATFORM CAPABILITIES -->
-
     <div class="dashboard-section-heading">
-
         <div>
             <span class="dashboard-eyebrow">PLATFORM CAPABILITIES</span>
             <h2>Intelligent Inspection Tools</h2>
             <p>Explore the core capabilities of INSPECTRA AI.</p>
         </div>
-
     </div>
 
     <div class="dashboard-feature-grid">
-
         <div class="dashboard-feature">
             <span>🤖</span>
             <h3>AI Defect Detection</h3>
@@ -640,7 +1007,6 @@
                 product quality inspections.
             </p>
         </div>
-
     </div>
 
     <div class="dashboard-disclaimer">
@@ -676,12 +1042,9 @@
         </div>
     </div>
 
-    <!-- UPLOAD WORKSPACE -->
-
     <div class="inspection-workspace">
 
         <div class="inspection-upload-card">
-
             <div class="inspection-card-heading">
                 <div>
                     <span class="inspection-eyebrow">STEP 01</span>
@@ -692,38 +1055,24 @@
             </div>
 
             <label for="imageInput" class="inspection-dropzone">
-
                 <div class="upload-icon">↑</div>
-
                 <h3>Upload Product Image</h3>
-
-                <p>
-                    Select an image from your device to begin.
-                </p>
-
+                <p>Select an image from your device to begin.</p>
                 <span class="upload-format-label">
                     JPG · PNG · WEBP · MAX 10 MB
                 </span>
-
-                <span class="upload-select-label">
-                    Browse Images
-                </span>
-
+                <span class="upload-select-label">Browse Images</span>
             </label>
 
-            <input type="file"
-                id="imageInput"
-                accept="image/*">
+            <input type="file" id="imageInput" accept="image/*">
 
             <div class="inspection-preview-panel">
-
                 <div class="inspection-preview-heading">
                     <strong>IMAGE PREVIEW</strong>
                     <span>SELECTED PRODUCT</span>
                 </div>
 
                 <div class="preview-container">
-
                     <div id="previewPlaceholder">
                         <div class="preview-placeholder-icon">▧</div>
                         <p>Your product image will appear here.</p>
@@ -732,19 +1081,13 @@
                     <img id="preview"
                         alt="Product preview"
                         style="display:none;max-width:100%;">
-
                 </div>
-
             </div>
 
-            <button id="inspectBtn"
-                class="inspection-run-button"
-                disabled>
-
+            <button id="inspectBtn" class="inspection-run-button" disabled>
                 <span>◎</span>
                 Analyse Product with AI
                 <span>→</span>
-
             </button>
 
             <p id="message" class="inspection-message"></p>
@@ -753,13 +1096,9 @@
                 <span>ⓘ</span>
                 AI analysis is based on visible image evidence.
             </div>
-
         </div>
 
-        <!-- AI RESULTS -->
-
         <div class="inspection-results-card">
-
             <div class="inspection-card-heading">
                 <div>
                     <span class="inspection-eyebrow">STEP 02</span>
@@ -779,12 +1118,9 @@
                     Your assessment will appear here.
                 </p>
             </div>
-
         </div>
 
     </div>
-
-    <!-- DEFECT VISUALISATION -->
 
     <div id="defectVisualSection"
         class="defect-visual-section"
@@ -794,22 +1130,18 @@
             <div>
                 <span class="inspection-eyebrow">STEP 03</span>
                 <h2>Defect Visualisation</h2>
-                <p>
-                    AI-estimated locations of visible product defects.
-                </p>
+                <p>AI-estimated locations of visible product defects.</p>
             </div>
             <span class="inspection-step-icon">03</span>
         </div>
 
         <div class="defect-image-container">
-
             <img id="defectImage" alt="Defect analysis image">
 
             <svg id="defectOverlay"
                 viewBox="0 0 1000 1000"
                 preserveAspectRatio="none">
             </svg>
-
         </div>
 
         <div id="defectList"></div>
@@ -818,96 +1150,60 @@
             AI-estimated bounding boxes are approximate.
             Verify defect locations manually.
         </div>
-
     </div>
 
-    <!-- HUMAN VERIFICATION -->
-
     <div class="human-review-panel">
-
         <div class="inspection-card-heading">
             <div>
                 <span class="inspection-eyebrow">STEP 04</span>
                 <h2>Human Verification</h2>
-                <p>
-                    Review and confirm the AI-generated assessment.
-                </p>
+                <p>Review and confirm the AI-generated assessment.</p>
             </div>
             <span class="inspection-step-icon">04</span>
         </div>
 
         <div class="review-fields-grid">
-
             <div class="review-field">
-
-                <label for="finalCondition">
-                    Final Product Condition
-                </label>
-
+                <label for="finalCondition">Final Product Condition</label>
                 <select id="finalCondition">
                     <option value="Pass">Pass</option>
                     <option value="Fail">Fail</option>
                     <option value="Review">Review</option>
                 </select>
-
             </div>
 
             <div class="review-field">
-
-                <label for="finalSeverity">
-                    Final Defect Severity
-                </label>
-
+                <label for="finalSeverity">Final Defect Severity</label>
                 <select id="finalSeverity">
                     <option value="None">None</option>
                     <option value="Minor">Minor</option>
                     <option value="Major">Major</option>
                     <option value="Critical">Critical</option>
                 </select>
-
             </div>
-
         </div>
 
         <div class="review-field review-notes-field">
-
-            <label for="reviewNotes">
-                Verification Notes
-            </label>
-
+            <label for="reviewNotes">Verification Notes</label>
             <textarea id="reviewNotes"
                 placeholder="Enter your verification observations..."
                 rows="4"></textarea>
-
         </div>
 
         <div class="review-actions">
-
-            <button id="saveReviewBtn" disabled>
-                ✓ Save Human Review
-            </button>
-
-            <button id="downloadReportBtn" disabled>
-                ↓ Download PDF Report
-            </button>
-
+            <button id="saveReviewBtn" disabled>✓ Save Human Review</button>
+            <button id="downloadReportBtn" disabled>↓ Download PDF Report</button>
         </div>
 
         <p id="reviewMessage"></p>
-
     </div>
 
-    <!-- AI INSIGHTS -->
-
     <div class="insights-panel">
-
         <div class="inspection-card-heading">
             <div>
                 <span class="inspection-eyebrow">INTELLIGENCE CENTER</span>
                 <h2>AI Quality Insights</h2>
-                <p>
-                    Generate an intelligent summary of your inspection history.
-                </p>
+                <p>Generate an intelligent summary of your inspection history.</p>
             </div>
             <span class="inspection-step-icon">✧</span>
         </div>
@@ -917,82 +1213,220 @@
         </button>
 
         <div id="insightsResults"></div>
-
     </div>
 
 </section>
 
 <!-- =========================================
-     BEFORE AND AFTER COMPARISON
+     BEFORE & AFTER COMPARISON WORKSPACE
 ========================================= -->
 
 <section id="comparison" class="page-section app-page-hidden">
 
-    <div class="section-heading">
-        <h1>Before &amp; After Comparison</h1>
-        <p>Compare two product images using AI.</p>
+    <div class="comparison-hero">
+
+        <span class="comparison-eyebrow">
+            INSPECTRA AI / VISUAL COMPARISON ENGINE
+        </span>
+
+        <h1>Before &amp; After Analysis</h1>
+
+        <p>
+            Compare two images of the same product to identify visible
+            changes, newly appearing defects, resolved defects and
+            remaining quality issues using AI.
+        </p>
+
+        <div class="comparison-workflow-label">
+            <span>01 · Upload Original Image</span>
+            <span>02 · Upload Updated Image</span>
+            <span>03 · Generate AI Report</span>
+        </div>
+
+    </div>
+
+    <div class="comparison-section-heading">
+
+        <div>
+            <h2>Product Image Comparison</h2>
+            <p>Upload both images to begin the comparison.</p>
+        </div>
+
+        <div class="comparison-ready-indicator">
+            <span></span>
+            TWO IMAGE INPUTS
+        </div>
+
     </div>
 
     <div class="comparison-grid">
 
+        <!-- BEFORE IMAGE -->
+
         <div class="comparison-upload">
 
-            <h2>Before Image</h2>
+            <div class="comparison-upload-header">
+
+                <div class="comparison-upload-title">
+                    <span class="comparison-upload-number">01</span>
+
+                    <div>
+                        <h2>Before Image</h2>
+                        <p>Original product condition</p>
+                    </div>
+                </div>
+
+                <span class="comparison-image-tag">BEFORE</span>
+
+            </div>
 
             <input type="file"
                 id="beforeImageInput"
-                accept="image/*">
+                accept="image/*"
+                aria-label="Upload before product image">
 
-            <div id="beforePlaceholder">
-                <p>Select the original product image.</p>
+            <div class="comparison-preview-frame">
+
+                <div id="beforePlaceholder"
+                    class="comparison-preview-placeholder">
+
+                    <div class="comparison-placeholder-icon">▧</div>
+
+                    <strong>Original Image Preview</strong>
+
+                    <p>
+                        Select the original product image
+                        from your device.
+                    </p>
+
+                </div>
+
+                <img id="beforeImagePreview"
+                    alt="Before product"
+                    style="display:none;max-width:100%;">
+
             </div>
 
-            <img id="beforeImagePreview"
-                alt="Before product"
-                style="display:none;max-width:100%;">
+            <div class="comparison-upload-footer">
+                <span>Original condition</span>
+                <span>● IMAGE INPUT 01</span>
+            </div>
 
         </div>
 
+        <!-- AFTER IMAGE -->
+
         <div class="comparison-upload">
 
-            <h2>After Image</h2>
+            <div class="comparison-upload-header">
+
+                <div class="comparison-upload-title">
+                    <span class="comparison-upload-number">02</span>
+
+                    <div>
+                        <h2>After Image</h2>
+                        <p>Updated product condition</p>
+                    </div>
+                </div>
+
+                <span class="comparison-image-tag">AFTER</span>
+
+            </div>
 
             <input type="file"
                 id="afterImageInput"
-                accept="image/*">
+                accept="image/*"
+                aria-label="Upload after product image">
 
-            <div id="afterPlaceholder">
-                <p>Select the updated product image.</p>
+            <div class="comparison-preview-frame">
+
+                <div id="afterPlaceholder"
+                    class="comparison-preview-placeholder">
+
+                    <div class="comparison-placeholder-icon">▧</div>
+
+                    <strong>Updated Image Preview</strong>
+
+                    <p>
+                        Select the updated product image
+                        from your device.
+                    </p>
+
+                </div>
+
+                <img id="afterImagePreview"
+                    alt="After product"
+                    style="display:none;max-width:100%;">
+
             </div>
 
-            <img id="afterImagePreview"
-                alt="After product"
-                style="display:none;max-width:100%;">
+            <div class="comparison-upload-footer">
+                <span>Updated condition</span>
+                <span>● IMAGE INPUT 02</span>
+            </div>
 
         </div>
 
     </div>
 
-    <button id="compareImagesBtn" disabled>
-        Compare Images with AI
-    </button>
+    <!-- COMPARISON ACTION -->
 
-    <p id="comparisonMessage"></p>
+    <div class="comparison-action-area">
+
+        <button id="compareImagesBtn" disabled>
+            <span>⇄</span>
+            Compare Images with AI
+            <span>→</span>
+        </button>
+
+        <p class="comparison-action-hint">
+            Select both product images to enable AI comparison.
+        </p>
+
+    </div>
+
+    <p id="comparisonMessage" role="status" aria-live="polite"></p>
+
+    <!-- AI COMPARISON REPORT -->
 
     <div id="comparisonResults" style="display:none;">
 
-        <h2>AI Comparison Report</h2>
+        <div class="comparison-report-header">
+
+            <div>
+                <span class="comparison-eyebrow">
+                    AI-GENERATED ASSESSMENT
+                </span>
+
+                <h2>Comparison Report</h2>
+
+                <p>
+                    Summary of the visible changes between both images.
+                </p>
+            </div>
+
+            <span class="comparison-report-status">
+                ✦ ANALYSIS COMPLETE
+            </span>
+
+        </div>
 
         <div id="comparisonReport"></div>
 
     </div>
 
+    <div class="comparison-disclaimer">
+        <span>ⓘ</span>
+
+        <p>
+            AI comparison is based on visible image evidence.
+            Results may not identify every defect or establish
+            the underlying cause of a change. Human verification
+            is recommended before final quality decisions.
+        </p>
+    </div>
+
 </section>
-
-<!-- =========================================
-     ANALYTICS
-========================================= -->
-
 
 <!-- =========================================
      PREMIUM ANALYTICS WORKSPACE
@@ -1001,7 +1435,6 @@
 <section id="analytics" class="page-section app-page-hidden">
 
     <div class="analytics-hero">
-
         <div>
             <span class="analytics-eyebrow">
                 INSPECTRA AI / PERFORMANCE INTELLIGENCE
@@ -1020,10 +1453,7 @@
             <span class="ai-live-dot"></span>
             LIVE PERFORMANCE DATA
         </div>
-
     </div>
-
-    <!-- KPI OVERVIEW -->
 
     <div class="analytics-section-heading">
         <div>
@@ -1073,8 +1503,6 @@
 
     </div>
 
-    <!-- CHART ANALYTICS -->
-
     <div class="analytics-section-heading analytics-chart-heading">
         <div>
             <span class="analytics-eyebrow">DATA VISUALISATION</span>
@@ -1088,7 +1516,6 @@
     <div class="analytics-premium-grid">
 
         <div class="analytics-chart-panel">
-
             <div class="analytics-chart-title">
                 <div>
                     <span>01 / OUTCOME ANALYSIS</span>
@@ -1101,11 +1528,9 @@
             <div class="analytics-chart-container">
                 <canvas id="resultChart"></canvas>
             </div>
-
         </div>
 
         <div class="analytics-chart-panel">
-
             <div class="analytics-chart-title">
                 <div>
                     <span>02 / DEFECT ANALYSIS</span>
@@ -1118,11 +1543,9 @@
             <div class="analytics-chart-container">
                 <canvas id="severityChart"></canvas>
             </div>
-
         </div>
 
         <div class="analytics-chart-panel">
-
             <div class="analytics-chart-title">
                 <div>
                     <span>03 / PRODUCT PERFORMANCE</span>
@@ -1135,11 +1558,9 @@
             <div class="analytics-chart-container">
                 <canvas id="productChart"></canvas>
             </div>
-
         </div>
 
         <div class="analytics-chart-panel">
-
             <div class="analytics-chart-title">
                 <div>
                     <span>04 / TIME-BASED ANALYSIS</span>
@@ -1152,11 +1573,9 @@
             <div class="analytics-chart-container">
                 <canvas id="monthlyChart"></canvas>
             </div>
-
         </div>
 
         <div class="analytics-chart-panel analytics-chart-wide">
-
             <div class="analytics-chart-title">
                 <div>
                     <span>05 / DEFECT INTELLIGENCE</span>
@@ -1169,12 +1588,9 @@
             <div class="analytics-chart-container analytics-defect-chart">
                 <canvas id="defectChart"></canvas>
             </div>
-
         </div>
 
     </div>
-
-    <!-- ANALYTICS DISCLAIMER -->
 
     <div class="analytics-disclaimer">
         <span>ⓘ</span>
@@ -1199,7 +1615,6 @@
     </div>
 
     <div class="history-controls">
-
         <input type="search"
             id="historySearch"
             placeholder="Search product name...">
@@ -1210,7 +1625,6 @@
             <option value="Fail">Fail</option>
             <option value="Review">Review</option>
         </select>
-
     </div>
 
     <div id="historyList">
@@ -1231,11 +1645,8 @@
     </div>
 
     <div class="profile-card">
-
         <div class="profile-avatar">IA</div>
-
         <h2>INSPECTRA AI User</h2>
-
         <p>Quality Inspection Administrator</p>
 
         <div class="profile-information">
@@ -1244,7 +1655,6 @@
             <p><strong>Version:</strong> 1.0</p>
             <p><strong>Status:</strong> Active</p>
         </div>
-
     </div>
 
 </section>
@@ -1261,7 +1671,6 @@
     </div>
 
     <div class="settings-card">
-
         <h3>Application Information</h3>
 
         <p>
@@ -1291,7 +1700,6 @@
             Human verification is recommended before making final
             quality or safety decisions.
         </p>
-
     </div>
 
 </section>
@@ -1301,11 +1709,9 @@
 ========================================= -->
 
 <footer class="app-footer">
-
     <p>INSPECTRA AI © 2026</p>
     <p>AI-Powered Quality Intelligence Platform</p>
     <p>Published by Yash Telasinge</p>
-
 </footer>
 
 </main>
@@ -1320,37 +1726,29 @@
     <button type="button"
         class="mobile-nav-link active"
         data-page="dashboard">
-
         <span>⌂</span>
         Dashboard
-
     </button>
 
     <button type="button"
         class="mobile-nav-link"
         data-page="inspection">
-
         <span>◎</span>
         Inspect
-
     </button>
 
     <button type="button"
         class="mobile-nav-link"
         data-page="analytics">
-
         <span>▥</span>
         Analytics
-
     </button>
 
     <button type="button"
         class="mobile-nav-link"
         data-page="history">
-
         <span>▤</span>
         History
-
     </button>
 
     <div class="mobile-more-container">
@@ -1359,10 +1757,8 @@
             class="mobile-nav-link"
             id="mobileMoreBtn"
             aria-expanded="false">
-
             <span>•••</span>
             More
-
         </button>
 
         <div id="mobileMoreMenu"
@@ -1382,9 +1778,7 @@
             </button>
 
         </div>
-
     </div>
-
 </nav>
 
 <!-- =========================================
@@ -1392,7 +1786,6 @@
 ========================================= -->
 
 <script>
-
 (() => {
 
     "use strict";
@@ -1412,25 +1805,19 @@
     };
 
     function closeMoreMenu() {
-
         if (!moreMenu || !moreButton) return;
 
         moreMenu.hidden = true;
         moreMenu.style.display = "none";
-
         moreButton.setAttribute("aria-expanded", "false");
-
     }
 
     function openMoreMenu() {
-
         if (!moreMenu || !moreButton) return;
 
         moreMenu.hidden = false;
         moreMenu.style.display = "block";
-
         moreButton.setAttribute("aria-expanded", "true");
-
     }
 
     window.navigateToPage = function(pageId) {
@@ -1446,10 +1833,8 @@
         }
 
         document.querySelectorAll(".page-section").forEach(page => {
-
             page.classList.remove("app-page-visible");
             page.classList.add("app-page-hidden");
-
         });
 
         selectedPage.classList.remove("app-page-hidden");
@@ -1473,12 +1858,10 @@
         });
 
         if (moreButton) {
-
             moreButton.classList.toggle(
                 "active",
                 ["profile", "settings", "comparison"].includes(pageId)
             );
-
         }
 
         closeMoreMenu();
@@ -1494,7 +1877,6 @@
         ) {
             updateAnalytics();
         }
-
     };
 
     document.addEventListener("click", function(event) {
@@ -1502,7 +1884,6 @@
         const moreToggle = event.target.closest("#mobileMoreBtn");
 
         if (moreToggle) {
-
             event.preventDefault();
             event.stopPropagation();
 
@@ -1513,7 +1894,6 @@
             }
 
             return;
-
         }
 
         const navigationButton = event.target.closest(
@@ -1523,7 +1903,6 @@
         );
 
         if (navigationButton) {
-
             event.preventDefault();
 
             const pageId = navigationButton.dataset.page;
@@ -1533,7 +1912,6 @@
             }
 
             return;
-
         }
 
         if (
@@ -1543,15 +1921,12 @@
         ) {
             closeMoreMenu();
         }
-
     });
 
     document.addEventListener("keydown", function(event) {
-
         if (event.key === "Escape") {
             closeMoreMenu();
         }
-
     });
 
     // CLEAR ALL INSPECTION HISTORY
@@ -1604,17 +1979,13 @@
                 }
 
                 console.error(error);
-
             }
-
         });
-
     }
 
     closeMoreMenu();
 
 })();
-
 </script>
 
 <!-- =========================================
@@ -1628,7 +1999,6 @@
 ========================================= -->
 
 <script>
-
 window.addEventListener("load", function() {
 
     const splash =
@@ -1648,7 +2018,6 @@ window.addEventListener("load", function() {
     }, 2600);
 
 });
-
 </script>
 
 <!-- =========================================
@@ -1656,7 +2025,6 @@ window.addEventListener("load", function() {
 ========================================= -->
 
 <script>
-
 if ("serviceWorker" in navigator) {
 
     window.addEventListener("load", () => {
@@ -1674,7 +2042,6 @@ if ("serviceWorker" in navigator) {
     });
 
 }
-
 </script>
 
 </body>
