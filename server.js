@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -84,7 +83,6 @@ async function initializeDatabase() {
         ON sessions(user_id);
     `);
 
-    // Safely add columns to existing databases.
     await pool.query(`
         ALTER TABLE inspections
         ADD COLUMN IF NOT EXISTS defect_locations JSONB
@@ -106,8 +104,6 @@ async function initializeDatabase() {
 
     await pool.query("DELETE FROM sessions WHERE expires_at < NOW()");
 
-    // Best-effort migration of older images from the local uploads folder.
-    // Images already stored in PostgreSQL are not overwritten.
     const oldImages = await pool.query(`
         SELECT id, image_filename
         FROM inspections
@@ -449,13 +445,19 @@ function normalizeInspection(result) {
     const validConditions = ["Pass", "Fail", "Review"];
     const validSeverities = ["Minor", "Major", "Critical", "None"];
 
-    const condition = validConditions.includes(result.condition)
+    let condition = validConditions.includes(result.condition)
         ? result.condition
         : "Review";
 
     const severity = validSeverities.includes(result.severity)
         ? result.severity
         : "None";
+
+    const defects = Array.isArray(result.defects)
+        ? result.defects
+            .filter(item => typeof item === "string" && item.trim().length > 0)
+            .map(item => item.trim())
+        : [];
 
     const defectLocations = Array.isArray(result.defectLocations)
         ? result.defectLocations
@@ -482,24 +484,44 @@ function normalizeInspection(result) {
             }))
         : [];
 
+    const confidence = ["High", "Medium", "Low"].includes(result.confidence)
+        ? result.confidence
+        : "Low";
+
+    let humanReviewRequired = result.humanReviewRequired === true;
+
+    if (condition === "Pass" && (defects.length > 0 || defectLocations.length > 0)) {
+        condition = "Review";
+        humanReviewRequired = true;
+    }
+
+    if (condition === "Fail" && defects.length === 0 && defectLocations.length === 0) {
+        condition = "Review";
+        humanReviewRequired = true;
+    }
+
+    if (confidence === "Low") {
+        condition = "Review";
+        humanReviewRequired = true;
+    }
+
+    if (condition === "Review") {
+        humanReviewRequired = true;
+    }
+
     return {
         product: String(result.product || "Unknown product"),
         condition,
         severity,
         defectCategory: String(result.defectCategory || "General"),
-        defects: Array.isArray(result.defects)
-            ? result.defects.map(item => String(item))
-            : [],
+        defects,
         defectLocations,
         explanation: String(result.explanation || "No explanation provided."),
         recommendation: String(
             result.recommendation || "Manual inspection recommended."
         ),
-        confidence: ["High", "Medium", "Low"].includes(result.confidence)
-            ? result.confidence
-            : "Low",
-        humanReviewRequired:
-            condition === "Review" || result.humanReviewRequired === true
+        confidence,
+        humanReviewRequired
     };
 }
 
@@ -1300,70 +1322,81 @@ app.post(
                 });
             }
 
-            // Optimize image before AI analysis and permanent storage.
             const optimizedImage = await sharp(req.file.buffer)
                 .rotate()
                 .resize({
-                    width: 1200,
-                    height: 1200,
+                    width: 1600,
+                    height: 1600,
                     fit: "inside",
                     withoutEnlargement: true
                 })
-                .jpeg({ quality: 85 })
+                .jpeg({ quality: 90, mozjpeg: true })
                 .toBuffer();
 
             const base64Image = optimizedImage.toString("base64");
 
             const prompt = `
-You are INSPECTRA AI, an AI-powered visual product quality inspection assistant.
+You are INSPECTRA AI, a careful visual quality-inspection assistant for many kinds of consumer and industrial products.
 
-Carefully inspect the uploaded product image.
+Inspect the ENTIRE uploaded image. First identify the main product and its visible parts. Then examine the visible product systematically, including edges, corners, joints, seams, surfaces, openings, labels, seals and packaging where present.
 
-Identify only defects visibly supported by the image.
-Never invent defects or claim to detect hidden internal damage.
+SUPPORTED PRODUCT TYPES INCLUDE (but are not limited to):
+- Electronics and household appliances
+- Food and agricultural products
+- Manufactured and mechanical components
+- Tools, furniture and consumer goods
+- Bottles, containers, labels and packaging
+- Textiles and other everyday products
 
-For every clearly visible defect, estimate its location using a bounding box.
+VISUAL INSPECTION METHOD:
+1. Describe the product and the parts that are actually visible.
+2. Look for visible cracks, fractures, chips, dents, scratches, holes, warping, deformation, broken or missing parts, loose or misaligned components, poor joints, abnormal gaps, damaged seals, torn or crushed packaging, leakage, stains, corrosion, mold-like growth or foreign material.
+3. Consider whether a mark may simply be a normal seam, texture, reflection, shadow, printed design or expected product feature. Do not call normal features defects.
+4. Assess only what can be seen in this image. Do not infer hidden internal damage, electrical function, freshness, chemical safety, strength, dimensions or compliance with a standard from appearance alone.
+5. Do not assume a universal tolerance. If acceptability depends on a specification, product model, food type, manufacturing tolerance or customer standard that was not supplied, explain the limitation and use Review when it affects the decision.
+6. If the product is too small, blurred, dark, overexposed, partly hidden, cut off or shown from an inadequate angle to inspect reliably, use Review.
+7. Do not invent defects. Only report an issue when there is visible evidence. If no significant visible defect is apparent and the image is clear enough for a visual check, Pass may be used.
+8. Fail requires at least one clearly visible defect that materially affects visible quality or apparent completeness. Minor cosmetic marks should be described accurately and should not automatically be called major or critical.
+9. Use Review rather than guessing whenever the evidence is uncertain.
+10. Make the explanation specific: mention the visible evidence that supports the decision. Do not give generic claims.
 
-COORDINATES:
+DEFECT LOCATION:
+For each clearly visible defect, provide a tight bounding box.
 - box_2d format: [ymin, xmin, ymax, xmax].
-- Coordinates must be integers between 0 and 1000.
-- (0,0) is the top-left corner.
-- (1000,1000) is the bottom-right corner.
-- Boxes must surround visible defects closely.
-- Do not create boxes for uncertain or invisible defects.
+- Coordinates must be integers from 0 to 1000.
+- (0,0) is the top-left corner; (1000,1000) is the bottom-right corner.
+- Boxes must cover the actual visible defect, not the whole product.
+- Do not create a box when the location is uncertain.
 
-Return ONLY valid JSON:
+DECISION CONSISTENCY:
+- Pass: no significant visible defect found; defects and defectLocations must both be empty; confidence should normally be High or Medium.
+- Fail: at least one clearly visible material defect is listed in defects; include a location when it can be identified reliably.
+- Review: image quality, visibility, ambiguous evidence or missing product-specific acceptance criteria prevent a reliable Pass/Fail decision. Set humanReviewRequired to true.
+- If you list any defect, do not return Pass.
+- If confidence is Low, return Review and set humanReviewRequired to true.
+- Critical is reserved for an obviously severe visible condition; do not exaggerate severity.
 
+Return ONLY valid JSON in this exact structure:
 {
-  "product": "Product name",
+  "product": "Identified product or Unknown product",
   "condition": "Pass or Fail or Review",
   "severity": "None or Minor or Major or Critical",
   "defectCategory": "Surface or Structural or Manufacturing or Packaging or Contamination or General",
-  "defects": ["Visible defect description"],
+  "defects": ["Specific visible finding, or empty array"],
   "defectLocations": [
     {
-      "label": "Crack",
+      "label": "Visible defect name",
       "box_2d": [200, 300, 450, 600],
-      "confidence": "High"
+      "confidence": "High or Medium or Low"
     }
   ],
-  "explanation": "Explain the inspection result.",
-  "recommendation": "Suggest the next action.",
+  "explanation": "Evidence-based explanation of the decision and any visual limitations.",
+  "recommendation": "Practical next action, including manual or specification-based checking when needed.",
   "confidence": "High or Medium or Low",
   "humanReviewRequired": false
 }
 
-RULES:
-1. Pass means no significant visible defect was identified.
-2. Fail means a clear visible defect was identified.
-3. Review means the image does not support a confident decision.
-4. Critical severity is only for clearly serious visible defects.
-5. If there are no visible defects, return empty defects and defectLocations arrays.
-6. Every defect location must correspond to an actual visible defect.
-7. Never invent coordinates.
-8. If uncertain, set humanReviewRequired to true.
-9. Never claim image inspection verifies internal safety.
-10. Return JSON only. No Markdown.
+Return JSON only. Do not include Markdown or text outside the JSON object.
 `;
 
             const rawText = await generateGroqResponse([
@@ -1394,7 +1427,6 @@ RULES:
             const imageFilename = `${crypto.randomUUID()}.jpg`;
             const inspectionId = crypto.randomUUID();
 
-            // Save the inspection record AND image together in PostgreSQL.
             await pool.query(
                 `INSERT INTO inspections (
                     id,

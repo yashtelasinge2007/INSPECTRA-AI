@@ -983,59 +983,165 @@ if (imageInput) {
 // ==========================================
 
 function clearDefectVisual() {
+    if (defectImage) {
+        defectImage.onload = null;
+        defectImage.onerror = null;
+    }
+
     defectOverlay?.replaceChildren();
+
     if (defectList) defectList.textContent = "";
-    if (defectVisualSection) defectVisualSection.style.display = "none";
+
+    if (defectVisualSection) {
+        defectVisualSection.style.display = "none";
+    }
 }
 
 function renderDefectVisual(inspection, url) {
-    if (!defectVisualSection || !defectImage || !defectOverlay || !defectList) return;
-
-    clearDefectVisual();
-    if (!url) return;
-
-    defectImage.src = imageURL(url);
-    defectVisualSection.style.display = "block";
-
-    const locations = Array.isArray(inspection.defectLocations)
-        ? inspection.defectLocations
-        : [];
-
-    if (!locations.length) {
-        defectList.textContent =
-            "No saved defect coordinates are available. Please review the image manually.";
+    if (
+        !defectVisualSection ||
+        !defectImage ||
+        !defectOverlay ||
+        !defectList
+    ) {
         return;
     }
 
+    clearDefectVisual();
+
+    if (!url) return;
+
+    const locations = Array.isArray(inspection?.defectLocations)
+        ? inspection.defectLocations
+        : [];
+
+    // Make the displayed image and SVG overlay use the same dimensions.
+    defectImage.style.display = "block";
+    defectImage.style.width = "100%";
+    defectImage.style.height = "auto";
+    defectImage.style.maxHeight = "none";
+    defectImage.style.objectFit = "fill";
+
+    defectVisualSection.style.display = "block";
+    defectOverlay.replaceChildren();
+
     const ns = "http://www.w3.org/2000/svg";
+    let drawn = false;
 
-    locations.forEach((item, index) => {
-        if (!Array.isArray(item.box_2d) || item.box_2d.length !== 4) return;
+    const drawBoxes = () => {
+        if (
+            drawn ||
+            !defectImage.naturalWidth ||
+            !defectImage.naturalHeight
+        ) {
+            return;
+        }
 
-        const [ymin, xmin, ymax, xmax] = item.box_2d.map(Number);
+        drawn = true;
 
-        if (![ymin, xmin, ymax, xmax].every(Number.isFinite)) return;
+        const imageWidth = defectImage.naturalWidth;
+        const imageHeight = defectImage.naturalHeight;
 
-        const rect = document.createElementNS(ns, "rect");
-        rect.setAttribute("x", xmin);
-        rect.setAttribute("y", ymin);
-        rect.setAttribute("width", xmax - xmin);
-        rect.setAttribute("height", ymax - ymin);
-        rect.setAttribute("class", "defect-box");
-        defectOverlay.appendChild(rect);
+        // Use the real image dimensions, not a fixed square coordinate grid.
+        defectOverlay.setAttribute(
+            "viewBox",
+            `0 0 ${imageWidth} ${imageHeight}`
+        );
 
-        const label = document.createElementNS(ns, "text");
-        label.setAttribute("x", xmin);
-        label.setAttribute("y", Math.max(18, ymin - 8));
-        label.setAttribute("class", "defect-label");
-        label.textContent = `${index + 1}. ${item.label || "Defect"}`;
-        defectOverlay.appendChild(label);
+        defectOverlay.setAttribute("preserveAspectRatio", "none");
+        defectOverlay.replaceChildren();
 
-        const entry = document.createElement("div");
-        entry.className = "defect-item";
-        entry.textContent = `${index + 1}. ${item.label || "Defect"} — ${item.confidence || "Unknown"} confidence`;
-        defectList.appendChild(entry);
-    });
+        if (!locations.length) {
+            defectList.textContent =
+                "No saved defect coordinates are available. Please review the image manually.";
+            return;
+        }
+
+        let validCount = 0;
+
+        locations.forEach((item, index) => {
+            if (
+                !Array.isArray(item?.box_2d) ||
+                item.box_2d.length !== 4
+            ) {
+                return;
+            }
+
+            // Backend format: [ymin, xmin, ymax, xmax], normalized 0–1000.
+            const values = item.box_2d.map(Number);
+
+            if (!values.every(Number.isFinite)) return;
+
+            const [ymin, xmin, ymax, xmax] = values;
+
+            if (
+                [ymin, xmin, ymax, xmax].some(value =>
+                    value < 0 || value > 1000
+                )
+            ) {
+                return;
+            }
+
+            if (ymax <= ymin || xmax <= xmin) return;
+
+            // Convert normalized AI coordinates into actual image pixels.
+            const x = (xmin / 1000) * imageWidth;
+            const y = (ymin / 1000) * imageHeight;
+            const right = (xmax / 1000) * imageWidth;
+            const bottom = (ymax / 1000) * imageHeight;
+
+            const rect = document.createElementNS(ns, "rect");
+
+            rect.setAttribute("x", x);
+            rect.setAttribute("y", y);
+            rect.setAttribute("width", right - x);
+            rect.setAttribute("height", bottom - y);
+            rect.setAttribute("class", "defect-box");
+
+            defectOverlay.appendChild(rect);
+
+            const label = document.createElementNS(ns, "text");
+
+            label.setAttribute("x", x);
+            label.setAttribute("y", Math.max(24, y - 10));
+            label.setAttribute("class", "defect-label");
+
+            label.textContent =
+                `${validCount + 1}. ${item.label || "Defect"}`;
+
+            defectOverlay.appendChild(label);
+
+            const entry = document.createElement("div");
+
+            entry.className = "defect-item";
+
+            entry.textContent =
+                `${validCount + 1}. ${item.label || "Defect"} — ${item.confidence || "Unknown"} confidence`;
+
+            defectList.appendChild(entry);
+
+            validCount++;
+        });
+
+        if (!validCount) {
+            defectList.textContent =
+                "The AI did not return valid defect coordinates. Please review the image manually.";
+        }
+    };
+
+    defectImage.onload = drawBoxes;
+
+    defectImage.onerror = () => {
+        defectList.textContent =
+            "The inspection image could not be loaded.";
+    };
+
+    defectImage.src = imageURL(url);
+
+    // Also handle an image that has already finished loading.
+    if (defectImage.complete) {
+        drawBoxes();
+    }
 }
 
 // ==========================================
@@ -1044,10 +1150,22 @@ function renderDefectVisual(inspection, url) {
 
 function updateDashboard() {
     const total = inspectionHistory.length;
-    const passed = inspectionHistory.filter(x => x.condition === "Pass").length;
-    const failed = inspectionHistory.filter(x => x.condition === "Fail").length;
-    const pending = inspectionHistory.filter(x => !x.reviewed).length;
-    const defects = inspectionHistory.filter(x => x.defects_found || x.defects?.length).length;
+
+    const passed = inspectionHistory.filter(
+        x => x.condition === "Pass"
+    ).length;
+
+    const failed = inspectionHistory.filter(
+        x => x.condition === "Fail"
+    ).length;
+
+    const pending = inspectionHistory.filter(
+        x => !x.reviewed
+    ).length;
+
+    const defects = inspectionHistory.filter(
+        x => x.defects_found || x.defects?.length
+    ).length;
 
     if ($("total")) $("total").textContent = total;
     if ($("defects")) $("defects").textContent = defects;
@@ -1056,10 +1174,12 @@ function updateDashboard() {
     if ($("dashboardPending")) $("dashboardPending").textContent = pending;
 
     const recent = $("dashboardRecentActivity");
+
     if (!recent) return;
 
     if (!total) {
-        recent.innerHTML = "<p>No inspections yet. Start your first AI inspection!</p>";
+        recent.innerHTML =
+            "<p>No inspections yet. Start your first AI inspection!</p>";
         return;
     }
 
@@ -1080,6 +1200,7 @@ function updateDashboard() {
 
 function createAnalyticsChart(id, type, labels, values, title) {
     const canvas = $(id);
+
     if (!canvas || typeof Chart === "undefined") return;
 
     Chart.getChart(canvas)?.destroy();
@@ -1097,7 +1218,11 @@ function createAnalyticsChart(id, type, labels, values, title) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: type === "doughnut" } },
+            plugins: {
+                legend: {
+                    display: type === "doughnut"
+                }
+            },
             scales: ["bar", "line"].includes(type)
                 ? { y: { beginAtZero: true } }
                 : {}
@@ -1107,52 +1232,113 @@ function createAnalyticsChart(id, type, labels, values, title) {
 
 function updateAnalytics() {
     const total = inspectionHistory.length;
-    const pass = inspectionHistory.filter(x => x.condition === "Pass").length;
-    const fail = inspectionHistory.filter(x => x.condition === "Fail").length;
-    const review = inspectionHistory.filter(x => x.condition === "Review").length;
 
-    const score = total ? Math.round(pass / total * 100) : 0;
+    const pass = inspectionHistory.filter(
+        x => x.condition === "Pass"
+    ).length;
+
+    const fail = inspectionHistory.filter(
+        x => x.condition === "Fail"
+    ).length;
+
+    const review = inspectionHistory.filter(
+        x => x.condition === "Review"
+    ).length;
+
+    const score = total
+        ? Math.round(pass / total * 100)
+        : 0;
 
     if ($("qualityScore")) $("qualityScore").textContent = score + "%";
     if ($("passRate")) $("passRate").textContent = score + "%";
-    if ($("failureRate")) $("failureRate").textContent =
-        (total ? Math.round(fail / total * 100) : 0) + "%";
-    if ($("reviewCount")) $("reviewCount").textContent = review;
+
+    if ($("failureRate")) {
+        $("failureRate").textContent =
+            (total ? Math.round(fail / total * 100) : 0) + "%";
+    }
+
+    if ($("reviewCount")) {
+        $("reviewCount").textContent = review;
+    }
 
     if (typeof Chart === "undefined") return;
 
-    createAnalyticsChart("resultChart", "doughnut",
-        ["Pass", "Fail", "Review"], [pass, fail, review], "Inspection Results");
+    createAnalyticsChart(
+        "resultChart",
+        "doughnut",
+        ["Pass", "Fail", "Review"],
+        [pass, fail, review],
+        "Inspection Results"
+    );
 
-    const severityLabels = ["Critical", "Major", "Minor", "None"];
-    createAnalyticsChart("severityChart", "bar", severityLabels,
-        severityLabels.map(s => inspectionHistory.filter(x =>
-            String(x.severity).toLowerCase() === s.toLowerCase()).length),
-        "Defect Severity");
+    const severityLabels = [
+        "Critical",
+        "Major",
+        "Minor",
+        "None"
+    ];
 
-    const products = [...new Set(inspectionHistory.map(x => x.product || "Unknown"))];
+    createAnalyticsChart(
+        "severityChart",
+        "bar",
+        severityLabels,
+        severityLabels.map(s =>
+            inspectionHistory.filter(x =>
+                String(x.severity).toLowerCase() === s.toLowerCase()
+            ).length
+        ),
+        "Defect Severity"
+    );
 
-    createAnalyticsChart("productChart", "bar", products,
+    const products = [
+        ...new Set(
+            inspectionHistory.map(x => x.product || "Unknown")
+        )
+    ];
+
+    createAnalyticsChart(
+        "productChart",
+        "bar",
+        products,
         products.map(p => {
-            const records = inspectionHistory.filter(x => x.product === p);
+            const records = inspectionHistory.filter(
+                x => x.product === p
+            );
+
             return records.length
-                ? Math.round(records.filter(x => x.condition === "Pass").length / records.length * 100)
+                ? Math.round(
+                    records.filter(x => x.condition === "Pass").length /
+                    records.length * 100
+                )
                 : 0;
-        }), "Product Pass Rate (%)");
+        }),
+        "Product Pass Rate (%)"
+    );
 
     const months = {};
 
     inspectionHistory.forEach(x => {
         const date = new Date(x.createdAt || x.date);
+
         if (Number.isNaN(date.getTime())) return;
-        const key = date.toLocaleString("en-US", { month: "short", year: "numeric" });
+
+        const key = date.toLocaleString("en-US", {
+            month: "short",
+            year: "numeric"
+        });
+
         months[key] = (months[key] || 0) + 1;
     });
 
     const monthLabels = Object.keys(months);
 
-    createAnalyticsChart("monthlyChart", "line", monthLabels,
-        monthLabels.map(m => months[m]), "Monthly Inspections");
+    createAnalyticsChart(
+        "monthlyChart",
+        "line",
+        monthLabels,
+        monthLabels.map(m => months[m]),
+        "Monthly Inspections"
+    );
 
     const categories = {};
 
@@ -1163,8 +1349,13 @@ function updateAnalytics() {
         }
     });
 
-    createAnalyticsChart("defectChart", "doughnut",
-        Object.keys(categories), Object.values(categories), "Defect Categories");
+    createAnalyticsChart(
+        "defectChart",
+        "doughnut",
+        Object.keys(categories),
+        Object.values(categories),
+        "Defect Categories"
+    );
 }
 
 // ==========================================
@@ -1183,7 +1374,8 @@ function renderHistory() {
     );
 
     if (!records.length) {
-        historyList.innerHTML = "<p>No matching inspection records found.</p>";
+        historyList.innerHTML =
+            "<p>No matching inspection records found.</p>";
         return;
     }
 
@@ -1217,16 +1409,22 @@ historyFilter?.addEventListener("change", renderHistory);
 if (historyList) {
     historyList.addEventListener("click", async event => {
         const button = event.target.closest("button[data-action]");
+
         if (!button) return;
 
-        const record = inspectionHistory.find(x => String(x.id) === String(button.dataset.id));
+        const record = inspectionHistory.find(
+            x => String(x.id) === String(button.dataset.id)
+        );
+
         if (!record) return;
 
         if (button.dataset.action === "view") {
             latestRecord = record;
             latestInspection = record.inspection || record;
 
-            if (typeof navigateToPage === "function") navigateToPage("inspection");
+            if (typeof navigateToPage === "function") {
+                navigateToPage("inspection");
+            }
 
             renderDefectVisual(latestInspection, record.image_url);
 
@@ -1244,6 +1442,7 @@ if (historyList) {
                     <h3>Defects</h3>
                     <ul>${(record.defects || []).map(d => `<li>${escapeHTML(d)}</li>`).join("")}</ul>
                 `;
+
                 results.style.display = "block";
             }
 
@@ -1252,6 +1451,7 @@ if (historyList) {
             if (reviewNotes) reviewNotes.value = record.reviewNotes || "";
             if (saveReviewBtn) saveReviewBtn.disabled = false;
             if (downloadReportBtn) downloadReportBtn.disabled = false;
+
             return;
         }
 
@@ -1265,7 +1465,9 @@ if (historyList) {
                     method: "DELETE"
                 });
 
-                inspectionHistory = inspectionHistory.filter(x => x.id !== record.id);
+                inspectionHistory = inspectionHistory.filter(
+                    x => x.id !== record.id
+                );
 
                 if (latestRecord?.id === record.id) {
                     latestRecord = null;
@@ -1315,6 +1517,7 @@ function showInspectionResult(inspection, imageUrl, id) {
     };
 
     latestRecord = record;
+
     inspectionHistory.unshift(record);
     inspectionHistory = inspectionHistory.slice(0, 50);
 
@@ -1346,10 +1549,12 @@ function showInspectionResult(inspection, imageUrl, id) {
             ${record.humanReviewRequired ? "<p><strong>Human review required.</strong></p>" : ""}
             <p><small>AI inspection is preliminary and does not verify hidden or internal product safety.</small></p>
         `;
+
         results.style.display = "block";
     }
 
     renderDefectVisual(inspection, imageUrl);
+
     renderHistory();
     updateDashboard();
     updateAnalytics();
@@ -1369,7 +1574,9 @@ inspectBtn?.addEventListener("click", async () => {
     formData.append("productImage", selectedImage);
 
     inspectBtn.disabled = true;
+
     clearDefectVisual();
+
     showMessage("AI is inspecting your product...", "#20c997");
 
     try {
@@ -1385,9 +1592,15 @@ inspectBtn?.addEventListener("click", async () => {
             throw new Error(data.message || "Inspection failed.");
         }
 
-        showInspectionResult(data.inspection, data.imageUrl, data.id);
+        showInspectionResult(
+            data.inspection,
+            data.imageUrl,
+            data.id
+        );
 
-        if (data.usage) updateInspectionUsage(data.usage);
+        if (data.usage) {
+            updateInspectionUsage(data.usage);
+        }
 
         showMessage("Inspection completed successfully!", "#20c997");
 
@@ -1413,7 +1626,10 @@ inspectBtn?.addEventListener("click", async () => {
 
 saveReviewBtn?.addEventListener("click", async () => {
     if (!latestRecord) {
-        if (reviewMessage) reviewMessage.textContent = "Open an inspection record first.";
+        if (reviewMessage) {
+            reviewMessage.textContent = "Open an inspection record first.";
+        }
+
         return;
     }
 
@@ -1424,7 +1640,8 @@ saveReviewBtn?.addEventListener("click", async () => {
     saveReviewBtn.disabled = true;
 
     try {
-        await api(`/api/history/${encodeURIComponent(latestRecord.id)}/review`,
+        await api(
+            `/api/history/${encodeURIComponent(latestRecord.id)}/review`,
             jsonOptions("PATCH", {
                 condition,
                 severity,
@@ -1447,10 +1664,15 @@ saveReviewBtn?.addEventListener("click", async () => {
         updateDashboard();
         updateAnalytics();
 
-        if (reviewMessage) reviewMessage.textContent = "Human review saved successfully.";
+        if (reviewMessage) {
+            reviewMessage.textContent = "Human review saved successfully.";
+        }
 
     } catch (error) {
-        if (reviewMessage) reviewMessage.textContent = error.message;
+        if (reviewMessage) {
+            reviewMessage.textContent = error.message;
+        }
+
     } finally {
         saveReviewBtn.disabled = false;
     }
@@ -1465,14 +1687,18 @@ async function imageUrlToDataURL(url) {
         credentials: "same-origin"
     });
 
-    if (!response.ok) throw new Error("Unable to load inspection image.");
+    if (!response.ok) {
+        throw new Error("Unable to load inspection image.");
+    }
 
     const blob = await response.blob();
 
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
+
         reader.onload = () => resolve(reader.result);
         reader.onerror = reject;
+
         reader.readAsDataURL(blob);
     });
 }
@@ -1489,15 +1715,18 @@ downloadReportBtn?.addEventListener("click", async () => {
     }
 
     const { jsPDF } = window.jspdf;
+
     const pdf = new jsPDF();
     let y = 20;
 
     pdf.setFontSize(20);
     pdf.text("INSPECTRA AI", 20, y);
+
     y += 10;
 
     pdf.setFontSize(14);
     pdf.text("Product Quality Inspection Report", 20, y);
+
     y += 12;
 
     pdf.setFontSize(11);
@@ -1521,14 +1750,20 @@ downloadReportBtn?.addEventListener("click", async () => {
     if (latestRecord.image_url) {
         try {
             const image = await imageUrlToDataURL(latestRecord.image_url);
+
             if (y > 170) {
                 pdf.addPage();
                 y = 20;
             }
+
             pdf.text("Inspected Product Image", 20, y);
+
             y += 5;
+
             pdf.addImage(image, "JPEG", 20, y, 100, 65);
+
             y += 72;
+
         } catch (error) {
             console.warn("PDF image error:", error);
         }
@@ -1548,24 +1783,31 @@ downloadReportBtn?.addEventListener("click", async () => {
 
         pdf.setFont(undefined, "bold");
         pdf.text(heading, 20, y);
+
         y += 7;
 
         pdf.setFont(undefined, "normal");
 
-        const lines = pdf.splitTextToSize(String(content || "Not available"), 170);
+        const lines = pdf.splitTextToSize(
+            String(content || "Not available"),
+            170
+        );
 
         for (const line of lines) {
             if (y > 280) {
                 pdf.addPage();
                 y = 20;
             }
+
             pdf.text(line, 20, y);
             y += 6;
         }
+
         y += 5;
     }
 
     pdf.setFontSize(9);
+
     pdf.text(
         "Disclaimer: AI visual inspection is preliminary. Human verification is recommended.",
         20,
@@ -1586,7 +1828,10 @@ generateInsightsBtn?.addEventListener("click", async () => {
     }
 
     generateInsightsBtn.disabled = true;
-    if (insightsResults) insightsResults.textContent = "Generating AI quality insights...";
+
+    if (insightsResults) {
+        insightsResults.textContent = "Generating AI quality insights...";
+    }
 
     try {
         const data = await api("/api/insights", {
@@ -1595,10 +1840,15 @@ generateInsightsBtn?.addEventListener("click", async () => {
             body: JSON.stringify({})
         });
 
-        if (insightsResults) insightsResults.textContent = data.insights;
+        if (insightsResults) {
+            insightsResults.textContent = data.insights;
+        }
 
     } catch (error) {
-        if (insightsResults) insightsResults.textContent = error.message;
+        if (insightsResults) {
+            insightsResults.textContent = error.message;
+        }
+
     } finally {
         generateInsightsBtn.disabled = false;
     }
@@ -1643,29 +1893,47 @@ function handleComparisonImage(file, type) {
 
     if (type === "before") {
         beforeImageFile = file;
-        if (beforePreviewURL) URL.revokeObjectURL(beforePreviewURL);
+
+        if (beforePreviewURL) {
+            URL.revokeObjectURL(beforePreviewURL);
+        }
+
         beforePreviewURL = URL.createObjectURL(file);
 
         if (beforeImagePreview) {
             beforeImagePreview.src = beforePreviewURL;
             beforeImagePreview.style.display = "block";
         }
-        if (beforePlaceholder) beforePlaceholder.style.display = "none";
+
+        if (beforePlaceholder) {
+            beforePlaceholder.style.display = "none";
+        }
 
     } else {
         afterImageFile = file;
-        if (afterPreviewURL) URL.revokeObjectURL(afterPreviewURL);
+
+        if (afterPreviewURL) {
+            URL.revokeObjectURL(afterPreviewURL);
+        }
+
         afterPreviewURL = URL.createObjectURL(file);
 
         if (afterImagePreview) {
             afterImagePreview.src = afterPreviewURL;
             afterImagePreview.style.display = "block";
         }
-        if (afterPlaceholder) afterPlaceholder.style.display = "none";
+
+        if (afterPlaceholder) {
+            afterPlaceholder.style.display = "none";
+        }
     }
 
     if (comparisonMessage) comparisonMessage.textContent = "";
-    if (comparisonResults) comparisonResults.style.display = "none";
+
+    if (comparisonResults) {
+        comparisonResults.style.display = "none";
+    }
+
     updateCompareButton();
 }
 
@@ -1701,23 +1969,32 @@ function displayComparisonReport(comparison) {
         title.textContent = heading;
 
         const content = document.createElement("p");
+
         content.textContent = Array.isArray(value)
             ? (value.length ? value.join("; ") : "None identified")
             : (value || "Not available");
 
         section.append(title, content);
+
         comparisonReport.appendChild(section);
     });
 
     if (comparison.humanReviewRequired) {
         const warning = document.createElement("p");
-        warning.textContent = "Human verification is required before making a final quality decision.";
+
+        warning.textContent =
+            "Human verification is required before making a final quality decision.";
+
         warning.style.color = "#ff6464";
+
         comparisonReport.appendChild(warning);
     }
 
     comparisonResults.style.display = "block";
-    comparisonResults.scrollIntoView({ behavior: "smooth" });
+
+    comparisonResults.scrollIntoView({
+        behavior: "smooth"
+    });
 }
 
 compareImagesBtn?.addEventListener("click", async () => {
@@ -1727,12 +2004,20 @@ compareImagesBtn?.addEventListener("click", async () => {
     }
 
     const formData = new FormData();
+
     formData.append("beforeImage", beforeImageFile);
     formData.append("afterImage", afterImageFile);
 
     compareImagesBtn.disabled = true;
-    if (comparisonMessage) comparisonMessage.textContent = "AI is comparing both product images...";
-    if (comparisonResults) comparisonResults.style.display = "none";
+
+    if (comparisonMessage) {
+        comparisonMessage.textContent =
+            "AI is comparing both product images...";
+    }
+
+    if (comparisonResults) {
+        comparisonResults.style.display = "none";
+    }
 
     try {
         const response = await fetch("/api/compare", {
@@ -1750,11 +2035,15 @@ compareImagesBtn?.addEventListener("click", async () => {
         displayComparisonReport(data.comparison);
 
         if (comparisonMessage) {
-            comparisonMessage.textContent = "AI comparison completed successfully!";
+            comparisonMessage.textContent =
+                "AI comparison completed successfully!";
         }
 
     } catch (error) {
-        if (comparisonMessage) comparisonMessage.textContent = error.message;
+        if (comparisonMessage) {
+            comparisonMessage.textContent = error.message;
+        }
+
     } finally {
         updateCompareButton();
     }
