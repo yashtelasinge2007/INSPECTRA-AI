@@ -772,3 +772,27 @@ button, input, select, textarea {
         width: 100%;
     }
 }
+
+/* =========================================
+   INSPECTRA AI - RED DEFECT HIGHLIGHT FIX
+   ========================================= */
+
+#defectOverlay rect {
+    fill: transparent !important;
+    fill-opacity: 0 !important;
+    stroke: #ff3333 !important;
+    stroke-width: 3px !important;
+    stroke-opacity: 1 !important;
+    vector-effect: non-scaling-stroke;
+}
+
+#defectOverlay {
+    overflow: visible;
+    pointer-events: none;
+}
+
+.defect-image-container {
+    position: relative;
+    overflow: hidden;
+}
+
