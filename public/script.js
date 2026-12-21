@@ -997,6 +997,8 @@ function clearDefectVisual() {
     }
 }
 
+
+
 function renderDefectVisual(inspection, url) {
     if (
         !defectVisualSection ||
@@ -1015,18 +1017,24 @@ function renderDefectVisual(inspection, url) {
         ? inspection.defectLocations
         : [];
 
-    // Make the displayed image and SVG overlay use the same dimensions.
     defectImage.style.display = "block";
     defectImage.style.width = "100%";
     defectImage.style.height = "auto";
     defectImage.style.maxHeight = "none";
-    defectImage.style.objectFit = "fill";
+    defectImage.style.objectFit = "contain";
+
+    defectOverlay.style.background = "transparent";
+    defectOverlay.style.fill = "none";
+    defectOverlay.style.pointerEvents = "none";
 
     defectVisualSection.style.display = "block";
     defectOverlay.replaceChildren();
 
     const ns = "http://www.w3.org/2000/svg";
     let drawn = false;
+
+    // Small downward correction: 1% of image height.
+    const verticalCorrection = 0.01;
 
     const drawBoxes = () => {
         if (
@@ -1042,7 +1050,6 @@ function renderDefectVisual(inspection, url) {
         const imageWidth = defectImage.naturalWidth;
         const imageHeight = defectImage.naturalHeight;
 
-        // Use the real image dimensions, not a fixed square coordinate grid.
         defectOverlay.setAttribute(
             "viewBox",
             `0 0 ${imageWidth} ${imageHeight}`
@@ -1067,7 +1074,6 @@ function renderDefectVisual(inspection, url) {
                 return;
             }
 
-            // Backend format: [ymin, xmin, ymax, xmax], normalized 0–1000.
             const values = item.box_2d.map(Number);
 
             if (!values.every(Number.isFinite)) return;
@@ -1075,8 +1081,8 @@ function renderDefectVisual(inspection, url) {
             const [ymin, xmin, ymax, xmax] = values;
 
             if (
-                [ymin, xmin, ymax, xmax].some(value =>
-                    value < 0 || value > 1000
+                [ymin, xmin, ymax, xmax].some(
+                    value => value < 0 || value > 1000
                 )
             ) {
                 return;
@@ -1084,37 +1090,53 @@ function renderDefectVisual(inspection, url) {
 
             if (ymax <= ymin || xmax <= xmin) return;
 
-            // Convert normalized AI coordinates into actual image pixels.
             const x = (xmin / 1000) * imageWidth;
-            const y = (ymin / 1000) * imageHeight;
+            const originalY = (ymin / 1000) * imageHeight;
             const right = (xmax / 1000) * imageWidth;
             const bottom = (ymax / 1000) * imageHeight;
+
+            const height = bottom - originalY;
+
+            // Move the entire rectangle slightly downward.
+            const y = Math.min(
+                originalY + imageHeight * verticalCorrection,
+                imageHeight - height
+            );
 
             const rect = document.createElementNS(ns, "rect");
 
             rect.setAttribute("x", x);
             rect.setAttribute("y", y);
             rect.setAttribute("width", right - x);
-            rect.setAttribute("height", bottom - y);
-            rect.setAttribute("class", "defect-box");
+            rect.setAttribute("height", height);
 
+            rect.style.setProperty("fill", "none", "important");
+            rect.style.setProperty("fill-opacity", "0", "important");
+            rect.style.setProperty("stroke", "#ff3030", "important");
+            rect.style.setProperty("stroke-width", "4", "important");
+            rect.style.setProperty("stroke-opacity", "1", "important");
+
+            rect.setAttribute("class", "defect-box");
             defectOverlay.appendChild(rect);
 
             const label = document.createElementNS(ns, "text");
 
             label.setAttribute("x", x);
             label.setAttribute("y", Math.max(24, y - 10));
-            label.setAttribute("class", "defect-label");
 
+            label.style.setProperty("fill", "#ff3030", "important");
+            label.style.setProperty("stroke", "none", "important");
+            label.style.setProperty("font-size", "22px", "important");
+            label.style.setProperty("font-weight", "bold", "important");
+
+            label.setAttribute("class", "defect-label");
             label.textContent =
                 `${validCount + 1}. ${item.label || "Defect"}`;
 
             defectOverlay.appendChild(label);
 
             const entry = document.createElement("div");
-
             entry.className = "defect-item";
-
             entry.textContent =
                 `${validCount + 1}. ${item.label || "Defect"} — ${item.confidence || "Unknown"} confidence`;
 
@@ -1138,7 +1160,6 @@ function renderDefectVisual(inspection, url) {
 
     defectImage.src = imageURL(url);
 
-    // Also handle an image that has already finished loading.
     if (defectImage.complete) {
         drawBoxes();
     }
